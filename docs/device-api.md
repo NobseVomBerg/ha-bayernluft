@@ -64,17 +64,19 @@ Laut Parser der Geräteseite `diagramm.html` (mit SD-Karte noch nicht gesehen):
 - Endet die Antwort nicht mit einem Zeilenumbruch, war die Übertragung abgebrochen – letzte Zeile verwerfen.
 - Der Logger schreibt nicht, solange kein Lüfter läuft; eine Datei je Jahr.
 
-## Befehle (HTTP-GET auf `/index.html?…`) – noch ungeprüft
+## Befehle (HTTP-GET auf `/index.html?…`)
+
+Geprüft am 30.11.2026 an WSCR264602 (Tests 1–6 in [device-tests.md](device-tests.md)). Antwort jeweils HTTP 200 mit der Startseite, keine Weiterleitung; die Änderung kommt nach 1–2 s über den WebSocket.
 
 | Parameter | Wirkung laut Unterlagen |
 |---|---|
-| `power=on` / `power=off` | Geräteregelung ein/aus. **Aus setzt die Stufe auf 0 und schaltet den Frostschutz ab.** |
+| `power=on` / `power=off` | ✅ Geräteregelung ein/aus. **Aus setzt die Stufe auf 0 und schaltet den Frostschutz ab**, beendet auch einen laufenden Timer. Ein: Automatik fährt sofort wieder ihre Stufe. |
 | `button=power` | Ein/Aus umschalten |
-| `button=timer` | Maximum-Timer, jeder Aufruf +1 h (bis 7 Tage) |
-| `speed=1…10` | Stufe setzen (friert im eingeschalteten Zustand die Automatik ein) |
-| `speed=auto` | Automatik freigeben (so nutzt es die WSCR-Oberfläche); alte Doku: `speed=0` |
-| `speedIn=0…10`, `speedOut=0…10`, `speedFrM=0…50` | Zuluft / Abluft / Frostschutzausgang einzeln – nur bei ausgeschaltetem Gerät wirksam |
-| `TimeSync=1` | Uhrzeit mit Atomzeit abgleichen (Internet nötig) |
+| `button=timer` | ✅ Timer, jeder Aufruf +1 h (bis 7 Tage). Läuft mit der **am Gerät eingestellten Timer-Stufe** (hier 3 – kann also auch absenken). Eine gesetzte Stufe beendet ihn **nicht** (anders als `cmd/fan` per MQTT), `power=off` schon. |
+| `speed=1…10` | ✅ Stufe setzen; im Behaglichkeits-/Kellermode friert das die Automatik ein (`SpeedFrozen=1`) |
+| `speed=auto` | ✅ Automatik freigeben (`SpeedFrozen=0`), die Automatik regelt binnen Sekunden nach. `speed=0` (alte Doku) nicht verwenden. |
+| `speedIn=0…10`, `speedOut=0…10`, `speedFrM=0…50` | Zuluft / Abluft / Frostschutzausgang einzeln – nur bei ausgeschaltetem Gerät wirksam (noch ungeprüft) |
+| `TimeSync=1` | ✅ Uhrzeit mit Atomzeit abgleichen (Internet nötig); danach Abweichung < 1 s |
 | `updatecheck=1` | nach Firmware suchen und ggf. sofort installieren |
 
 ## Nie aufrufen

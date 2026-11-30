@@ -277,7 +277,11 @@ class BayernluftClient:
         await self._send_command("speedFrM", str(value))
 
     async def async_press_timer(self) -> None:
-        """Press the timer button: maximum stage for one more hour."""
+        """Press the timer button: one more hour at the timer stage set on the unit.
+
+        The timer stage is a setting of the unit (it can be lower than the current
+        stage). Setting a stage does not end the timer; switching off does.
+        """
         await self._send_command("button", "timer")
 
     async def async_sync_time(self) -> None:

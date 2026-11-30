@@ -7,7 +7,8 @@ Commands: power-on, power-off, stage-<1..10>, auto, timer, sync-time,
 
 Safety guards (named, remove them here if ever needed):
 - nothing is sent without --yes
-- nothing is sent between 22:00 and 07:00 local time
+- nothing is sent between 22:00 and 07:00 local time, unless the owner
+  explicitly allows it (--allow-night)
 """
 
 from __future__ import annotations
@@ -75,10 +76,11 @@ async def main() -> None:
     parser.add_argument("command")
     parser.add_argument("--yes", action="store_true", help="really send the command")
     parser.add_argument("--wait", type=float, default=3.0, help="seconds before reading back")
+    parser.add_argument("--allow-night", action="store_true", help="owner allows commands at night")
     args = parser.parse_args()
 
     hour = datetime.now().hour
-    if hour >= QUIET_HOURS[0] or hour < QUIET_HOURS[1]:
+    if (hour >= QUIET_HOURS[0] or hour < QUIET_HOURS[1]) and not args.allow_night:
         raise SystemExit("Quiet hours (22:00-07:00): no commands are sent.")
     if not args.yes:
         raise SystemExit("Add --yes to really send the command.")

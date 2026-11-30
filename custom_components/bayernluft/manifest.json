@@ -1,0 +1,15 @@
+{
+  "domain": "bayernluft",
+  "name": "Bayernluft",
+  "categories": ["climate.fans_ventilation"],
+  "codeowners": ["@NobseVomBerg"],
+  "config_flow": true,
+  "connectivity": ["network"],
+  "dependencies": [],
+  "documentation": "https://github.com/NobseVomBerg/ha-bayernluft",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/NobseVomBerg/ha-bayernluft/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

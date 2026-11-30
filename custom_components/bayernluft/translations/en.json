@@ -1,0 +1,122 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a BAYERNLÜFTER",
+        "description": "The unit needs Wi-Fi (board rev 2.x, firmware WSCR). Enter the IP address or name shown on the unit's web interface.",
+        "data": {
+          "host": "Host",
+          "use_https": "Use HTTPS",
+          "password": "User password"
+        },
+        "data_description": {
+          "host": "IP address or host name of the unit, e.g. 192.168.0.50",
+          "use_https": "Only needed if the unit only accepts HTTPS (option \"HTTP disabled\"). The unit's self-signed certificate is accepted.",
+          "password": "Only if a user password is set on the unit."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the connection",
+        "description": "Change the address or protocol of the unit. Leave the password empty to keep the stored one.",
+        "data": {
+          "host": "Host",
+          "use_https": "Use HTTPS",
+          "password": "User password"
+        },
+        "data_description": {
+          "host": "IP address or host name of the unit",
+          "use_https": "Only needed if the unit only accepts HTTPS.",
+          "password": "Only if a user password is set on the unit."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Password needed",
+        "description": "{name} asks for a user password.",
+        "data": {
+          "password": "User password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The unit could not be reached. Check the address and the network.",
+      "invalid_auth": "The unit rejected the password.",
+      "not_bayernluft": "The address answers, but not like a BAYERNLÜFTER with firmware WSCR.",
+      "unknown": "Unexpected error, see the log."
+    },
+    "abort": {
+      "already_configured": "This unit is already set up.",
+      "reauth_successful": "The password was updated.",
+      "reconfigure_successful": "The connection was updated.",
+      "wrong_device": "Another unit answers at this address."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "use_websocket": "Live data via WebSocket",
+          "measurement_interval": "Interval for measured values",
+          "poll_interval": "Polling interval",
+          "redetect": "Detect sensors again"
+        },
+        "data_description": {
+          "use_websocket": "The unit pushes its values every second. Off: values are polled over HTTP only.",
+          "measurement_interval": "Measured values are passed on at most this often; changes of state at once.",
+          "poll_interval": "Used while the WebSocket is not available, or always if it is off.",
+          "redetect": "Checks again which sensors the unit has (e.g. after fitting humidity sensors) and reloads the integration."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The unit could not be reached.",
+      "invalid_auth": "The unit rejected the password."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "temperature_outdoor": { "name": "Outdoor air temperature" },
+      "temperature_supply": { "name": "Supply air temperature" },
+      "temperature_extract": { "name": "Extract air temperature" },
+      "humidity_supply": { "name": "Supply air humidity" },
+      "humidity_extract": { "name": "Extract air humidity" },
+      "absolute_humidity_supply": { "name": "Supply air absolute humidity" },
+      "absolute_humidity_extract": { "name": "Extract air absolute humidity" },
+      "humidity_transport": { "name": "Moisture transport" },
+      "heat_recovery": { "name": "Heat recovery efficiency" },
+      "fan_stage": { "name": "Fan stage" },
+      "fan_stage_supply": { "name": "Supply fan stage" },
+      "fan_stage_extract": { "name": "Extract fan stage" },
+      "antifreeze_output": { "name": "Frost protection output" },
+      "operating_mode": { "name": "Operating mode" },
+      "signal_strength": { "name": "Wi-Fi signal" },
+      "clock_offset": { "name": "Device clock offset" },
+      "connection": {
+        "name": "Connection",
+        "state": {
+          "connecting": "Connecting",
+          "websocket": "Live (WebSocket)",
+          "polling": "Polling (HTTP)",
+          "offline": "Offline"
+        }
+      },
+      "operating_hours": { "name": "Operating hours" },
+      "operating_hours_stage": { "name": "Operating hours stage {stage}" }
+    },
+    "binary_sensor": {
+      "regulation": { "name": "Unit control" },
+      "frost_protection": { "name": "Frost protection" },
+      "defrost": { "name": "Defrosting" },
+      "stage_frozen": { "name": "Fan stage fixed" },
+      "timer": { "name": "Timer" },
+      "cross_ventilation": { "name": "Cross ventilation" },
+      "landlord_mode": { "name": "Landlord mode" }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": { "message": "Cannot reach the unit at {host}: {error}" },
+    "invalid_auth": { "message": "The unit rejected the password." },
+    "wrong_device": { "message": "Another unit answers at {host}. Reconfigure the entry if the address changed." },
+    "update_failed": { "message": "Reading the unit failed: {error}" }
+  }
+}

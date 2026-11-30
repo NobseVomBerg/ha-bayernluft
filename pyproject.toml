@@ -9,6 +9,7 @@ license = "MIT"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+pythonpath = ["."]
 
 [tool.ruff]
 target-version = "py313"
@@ -31,7 +32,8 @@ ignore = [
     "ASYNC109",  # test helpers take a timeout
     "ASYNC110",  # polling a condition in tests is fine
     "SLF001",    # tests may call private helpers
+    "PLR0917",   # pytest fixtures are positional arguments
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["pybayernluft"]
+known-first-party = ["pybayernluft", "custom_components"]

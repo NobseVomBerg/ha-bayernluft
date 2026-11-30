@@ -1,0 +1,122 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "BAYERNLÜFTER hinzufügen",
+        "description": "Das Gerät braucht WLAN (Platine Rev 2.x, Firmware WSCR). Gib die IP-Adresse oder den Namen ein, unter dem die Weboberfläche des Geräts erreichbar ist.",
+        "data": {
+          "host": "Adresse",
+          "use_https": "HTTPS verwenden",
+          "password": "Benutzer-Passwort"
+        },
+        "data_description": {
+          "host": "IP-Adresse oder Hostname des Geräts, z. B. 192.168.0.50",
+          "use_https": "Nur nötig, wenn das Gerät nur noch HTTPS annimmt (Option „HTTP deaktivieren“). Das selbst signierte Zertifikat des Geräts wird akzeptiert.",
+          "password": "Nur wenn am Gerät ein Benutzer-Passwort gesetzt ist."
+        }
+      },
+      "reconfigure": {
+        "title": "Verbindung ändern",
+        "description": "Adresse oder Protokoll des Geräts ändern. Passwort leer lassen, um das gespeicherte zu behalten.",
+        "data": {
+          "host": "Adresse",
+          "use_https": "HTTPS verwenden",
+          "password": "Benutzer-Passwort"
+        },
+        "data_description": {
+          "host": "IP-Adresse oder Hostname des Geräts",
+          "use_https": "Nur nötig, wenn das Gerät nur noch HTTPS annimmt.",
+          "password": "Nur wenn am Gerät ein Benutzer-Passwort gesetzt ist."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Passwort nötig",
+        "description": "{name} verlangt ein Benutzer-Passwort.",
+        "data": {
+          "password": "Benutzer-Passwort"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Das Gerät ist nicht erreichbar. Adresse und Netzwerk prüfen.",
+      "invalid_auth": "Das Gerät hat das Passwort abgelehnt.",
+      "not_bayernluft": "Unter der Adresse antwortet etwas, aber kein BAYERNLÜFTER mit Firmware WSCR.",
+      "unknown": "Unerwarteter Fehler, siehe Protokoll."
+    },
+    "abort": {
+      "already_configured": "Dieses Gerät ist bereits eingerichtet.",
+      "reauth_successful": "Das Passwort wurde aktualisiert.",
+      "reconfigure_successful": "Die Verbindung wurde aktualisiert.",
+      "wrong_device": "Unter dieser Adresse antwortet ein anderes Gerät."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Optionen",
+        "data": {
+          "use_websocket": "Live-Daten per WebSocket",
+          "measurement_interval": "Intervall für Messwerte",
+          "poll_interval": "Abfrageintervall",
+          "redetect": "Sensoren neu erkennen"
+        },
+        "data_description": {
+          "use_websocket": "Das Gerät schickt seine Werte sekündlich. Aus: Werte werden nur per HTTP abgefragt.",
+          "measurement_interval": "Messwerte werden höchstens so oft weitergegeben; Zustandswechsel sofort.",
+          "poll_interval": "Gilt, solange der WebSocket nicht verfügbar ist, oder immer, wenn er ausgeschaltet ist.",
+          "redetect": "Prüft erneut, welche Sensoren das Gerät hat (z. B. nach Nachrüsten von Feuchtefühlern), und lädt die Integration neu."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Das Gerät ist nicht erreichbar.",
+      "invalid_auth": "Das Gerät hat das Passwort abgelehnt."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "temperature_outdoor": { "name": "Außenluft-Temperatur" },
+      "temperature_supply": { "name": "Zuluft-Temperatur" },
+      "temperature_extract": { "name": "Abluft-Temperatur" },
+      "humidity_supply": { "name": "Zuluft-Feuchte" },
+      "humidity_extract": { "name": "Abluft-Feuchte" },
+      "absolute_humidity_supply": { "name": "Zuluft absolute Feuchte" },
+      "absolute_humidity_extract": { "name": "Abluft absolute Feuchte" },
+      "humidity_transport": { "name": "Feuchtetransport" },
+      "heat_recovery": { "name": "Wärmerückgewinnung" },
+      "fan_stage": { "name": "Lüfterstufe" },
+      "fan_stage_supply": { "name": "Lüfterstufe Zuluft" },
+      "fan_stage_extract": { "name": "Lüfterstufe Abluft" },
+      "antifreeze_output": { "name": "Frostschutz-Stellwert" },
+      "operating_mode": { "name": "Betriebsart" },
+      "signal_strength": { "name": "WLAN-Signal" },
+      "clock_offset": { "name": "Abweichung Geräteuhr" },
+      "connection": {
+        "name": "Verbindung",
+        "state": {
+          "connecting": "Verbinde",
+          "websocket": "Live (WebSocket)",
+          "polling": "Abfrage (HTTP)",
+          "offline": "Offline"
+        }
+      },
+      "operating_hours": { "name": "Betriebsstunden" },
+      "operating_hours_stage": { "name": "Betriebsstunden Stufe {stage}" }
+    },
+    "binary_sensor": {
+      "regulation": { "name": "Geräteregelung" },
+      "frost_protection": { "name": "Frostschutz" },
+      "defrost": { "name": "Abtaubetrieb" },
+      "stage_frozen": { "name": "Stufe fixiert" },
+      "timer": { "name": "Timer" },
+      "cross_ventilation": { "name": "Querlüftung" },
+      "landlord_mode": { "name": "Vermietermodus" }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": { "message": "Gerät unter {host} nicht erreichbar: {error}" },
+    "invalid_auth": { "message": "Das Gerät hat das Passwort abgelehnt." },
+    "wrong_device": { "message": "Unter {host} antwortet ein anderes Gerät. Bei geänderter Adresse den Eintrag neu konfigurieren." },
+    "update_failed": { "message": "Lesen vom Gerät fehlgeschlagen: {error}" }
+  }
+}

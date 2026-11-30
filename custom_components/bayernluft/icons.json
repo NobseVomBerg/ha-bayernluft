@@ -1,0 +1,42 @@
+{
+  "entity": {
+    "sensor": {
+      "humidity_transport": { "default": "mdi:water-sync" },
+      "heat_recovery": { "default": "mdi:heat-wave" },
+      "fan_stage": { "default": "mdi:fan" },
+      "fan_stage_supply": { "default": "mdi:fan-chevron-down" },
+      "fan_stage_extract": { "default": "mdi:fan-chevron-up" },
+      "antifreeze_output": { "default": "mdi:snowflake-thermometer" },
+      "operating_mode": { "default": "mdi:cog-outline" },
+      "clock_offset": { "default": "mdi:clock-alert-outline" },
+      "connection": {
+        "default": "mdi:lan-connect",
+        "state": {
+          "connecting": "mdi:lan-pending",
+          "polling": "mdi:lan-pending",
+          "offline": "mdi:lan-disconnect"
+        }
+      },
+      "operating_hours": { "default": "mdi:timer-outline" },
+      "operating_hours_stage": { "default": "mdi:timer-outline" }
+    },
+    "binary_sensor": {
+      "regulation": { "default": "mdi:fan-auto" },
+      "frost_protection": {
+        "default": "mdi:snowflake-off",
+        "state": { "on": "mdi:snowflake" }
+      },
+      "defrost": { "default": "mdi:snowflake-melt" },
+      "stage_frozen": {
+        "default": "mdi:lock-open-variant-outline",
+        "state": { "on": "mdi:lock-outline" }
+      },
+      "timer": {
+        "default": "mdi:timer-off-outline",
+        "state": { "on": "mdi:timer-outline" }
+      },
+      "cross_ventilation": { "default": "mdi:swap-horizontal" },
+      "landlord_mode": { "default": "mdi:account-key-outline" }
+    }
+  }
+}

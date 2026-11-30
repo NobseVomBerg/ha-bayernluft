@@ -87,7 +87,7 @@ Alle Auswertungen entstehen im Backend als Entitäten/Statistiken – sie sind d
 
 0. ✅ Grundgerüst: Ordner, git, Lizenz, `hacs.json`, Plan, Geräte-API-Doku.
 1. ✅ API-Client (lesend) inkl. WebSocket, Parser, Fixtures, Tests; Live-Lesetest (30.11.2026).
-2. Integrations-Basis: Config-Flow, Coordinator (WebSocket + Rückfall), Sensoren/Binärsensoren, Diagnose, DE/EN, CI.
+2. Integrations-Basis: Config-Flow, Coordinator (WebSocket + Rückfall), Sensoren/Binärsensoren, Diagnose, DE/EN, CI. *(Code fertig 30.11.2026; HA-Tests laufen erst in GitHub Actions)*
 3. GitHub-Repo anlegen, Release v0.1.0-beta (nur lesend), Installation in HA (mit OK), Beobachtung.
 4. Steuerung (fan/number/button) gegen Mocks, dann Befehlstest am Gerät mit OK.
 5. Auswertungs-Entitäten (Betriebsstunden, Wasser, Wärme, Uhrabweichung, Frost-Warnung, Update opt-in).
@@ -97,6 +97,9 @@ Alle Auswertungen entstehen im Backend als Entitäten/Statistiken – sie sind d
 9. v1.0; optional Antrag auf Aufnahme in den Katalog (hacs/default).
 
 ## Offene Punkte
+
+- HA 2026.11 braucht Python ≥ 3.14.2 (lokal nur 3.13) → HA-Tests nur in GitHub Actions. `pytest-homeassistant-custom-component` gibt es bisher nur bis HA 2026.10.4 (0.13.375); der Code nutzt deshalb nur APIs, die es in 2026.10 und 2026.11 gibt (`async_setup_entry` gibt `True` zurück, `async_unload_platforms`). Sobald das Plugin 2026.11 kennt: hochziehen.
+- HA 2026.11 nutzt `probatio` statt `voluptuous` für Schemas.
 
 - Laufende Stufe: steht nicht im Live-JSON (nur Motorstufen); vorerst Maximum aus Zu- und Abluftstufe (AutoAdapt drosselt nur die Zuluft). MQTT liefert `speed`.
 - `?speed=auto` (WSCR-Oberfläche) vs. `?speed=0` (alte Doku: Automatik; MQTT: 0 = Lüfter aus) → am Gerät prüfen.

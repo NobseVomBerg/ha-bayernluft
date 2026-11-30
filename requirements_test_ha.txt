@@ -1,0 +1,3 @@
+# Home Assistant tests (Linux, Python 3.14). The plugin pins Home Assistant itself.
+# 0.13.375 = Home Assistant 2026.10.4 (no newer release of the plugin yet).
+pytest-homeassistant-custom-component==0.13.375

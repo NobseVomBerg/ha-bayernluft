@@ -22,6 +22,7 @@ Alle Vorlagen sind Dateien im Gerät und können vom Nutzer geändert werden. Un
 - Mit sofortigem Neuverbinden (0,5 s) liefert ein einzelner Client lückenlos Daten: 55 Frames in 60 s, längste Lücke 2 s, HTTP bleibt erreichbar.
 - Zwei gleichzeitige Clients (z. B. Home Assistant + offene Geräteseite) teilen sich die Frames; einzelne Verbindungen werden dann ohne Daten geschlossen, Lücken bis ~10 s.
 - Kein Set-Cookie ohne Passwort; der Client sendet nichts.
+- Nachtrag 01.12.2026: Mit Home Assistant als einzigem Client blieb die Verbindung nach dem Start über Minuten bestehen (70 Frames, keine Neuverbindung). Die schnelle Rotation trat bei den Messungen am 30.11. wohl nur auf, weil mehrere Clients verbunden waren (Testskript, Browser, HA). Die Integration kommt mit beidem zurecht.
 
 ### Felder (`export=live`)
 

@@ -89,7 +89,7 @@ Alle Auswertungen entstehen im Backend als Entitäten/Statistiken – sie sind d
 1. ✅ API-Client (lesend) inkl. WebSocket, Parser, Fixtures, Tests; Live-Lesetest (30.11.2026).
 2. ✅ Integrations-Basis: Config-Flow, Coordinator (WebSocket + Rückfall), Sensoren/Binärsensoren, Diagnose, DE/EN, CI (30.11.2026; HA-Tests, hassfest und Marketplace-Prüfung grün).
 3. ✅ GitHub-Repo angelegt (öffentlich), Release v0.1.0b1 (nur lesend), über den Marketplace installiert und eingerichtet (30.11.2026): Verbindung „websocket“, 24 Entitäten, keine Fehler im Log. Offen: 24–48 h Beobachtung.
-4. ✅ Steuerung (fan/number/button, Frostrisiko-Warnung), Befehlstest am Gerät bestanden (30.11.2026, [device-tests.md](device-tests.md)); manuelle Motorwerte noch ungeprüft. Offen: Release v0.1.0b2.
+4. ✅ Steuerung (fan/number/button, Frostrisiko-Warnung), Befehlstest am Gerät bestanden (30.11.2026, [device-tests.md](device-tests.md)); manuelle Motorwerte noch ungeprüft. Release v0.1.0b2 veröffentlicht und in HA installiert (30.11.2026).
 5. Auswertungs-Entitäten (Betriebsstunden, Wasser, Wärme, Uhrabweichung, Frost-Warnung, Update opt-in).
 6. Panel.
 7. SD-Logger-Import (sobald SD-Karte im Gerät).

@@ -27,6 +27,7 @@ from .coordinator import (
     BayernluftLiveCoordinator,
     BayernluftRuntimeData,
 )
+from .panel import async_setup_panel, async_unload_panel
 from .pybayernluft import (
     BayernluftAuthError,
     BayernluftClient,
@@ -126,6 +127,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: BayernluftConfigEntry) -
         hass, live_coordinator.feed.run(), f"{DOMAIN} live feed {client.host}"
     )
     entry.async_on_unload(live_coordinator.feed.async_stop)
+    await async_setup_panel(hass, entry)
     return True
 
 
@@ -153,7 +155,10 @@ async def _async_setup_hours(
 
 async def async_unload_entry(hass: HomeAssistant, entry: BayernluftConfigEntry) -> bool:
     """Unload a config entry; the live feed stops via async_on_unload."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded:
+        async_unload_panel(hass, entry)
+    return unloaded
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: BayernluftConfigEntry) -> None:

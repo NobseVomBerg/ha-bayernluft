@@ -1,10 +1,22 @@
 {
   "domain": "bayernluft",
   "name": "Bayernluft",
-  "categories": ["climate.fans_ventilation"],
-  "codeowners": ["@NobseVomBerg"],
+  "after_dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "websocket_api"
+  ],
+  "categories": [
+    "climate.fans_ventilation"
+  ],
+  "codeowners": [
+    "@NobseVomBerg"
+  ],
   "config_flow": true,
-  "connectivity": ["network"],
+  "connectivity": [
+    "network"
+  ],
   "dependencies": [],
   "documentation": "https://github.com/NobseVomBerg/ha-bayernluft",
   "integration_type": "device",

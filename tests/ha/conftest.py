@@ -131,9 +131,9 @@ class FakeFeed:
         self.on_state(state, error)
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def mock_feed() -> Generator[type[FakeFeed]]:
-    """Replace the live feed."""
+    """Replace the live feed in every test (no real network in HA tests)."""
     FakeFeed.instances = []
     with patch("custom_components.bayernluft.coordinator.LiveFeed", FakeFeed):
         yield FakeFeed

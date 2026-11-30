@@ -1,19 +1,63 @@
 # Bayernluft for Home Assistant
 
-> **Status: in Entwicklung / under development** – noch nicht installierbar / not installable yet.
+[![Validate](https://github.com/NobseVomBerg/ha-bayernluft/actions/workflows/validate.yml/badge.svg)](https://github.com/NobseVomBerg/ha-bayernluft/actions/workflows/validate.yml)
+[![Tests](https://github.com/NobseVomBerg/ha-bayernluft/actions/workflows/tests.yml/badge.svg)](https://github.com/NobseVomBerg/ha-bayernluft/actions/workflows/tests.yml)
 
-Custom Integration für BAYERNLÜFTER-Lüftungsgeräte mit WLAN (Platine Rev 2.x, Firmware WSCR) – lokal, ohne Cloud.
-Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi (board rev 2.x, firmware WSCR) – local, no cloud.
+> **Status: in Entwicklung / under development** – noch kein Release / no release yet.
 
-## Geplant / Planned
+Custom Integration für BAYERNLÜFTER-Lüftungsgeräte mit WLAN – lokal, ohne Cloud.
+Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no cloud.
 
-- Einrichtung über die Oberfläche, mehrere Geräte / UI setup, multiple devices
-- Live-Werte per WebSocket (Rückfall: HTTP) / live values via WebSocket (fallback: HTTP)
-- Entitäten nur für vorhandene Sensoren / entities only for sensors the unit has
-- Seitenleisten-Panel mit Auswertungen (WRG, Feuchtetransport, Betriebsstunden, SD-Logger) / sidebar panel with analytics
-- Deutsch und Englisch / German and English
+## Deutsch
 
-Details: [docs/PLAN.md](docs/PLAN.md), [docs/device-api.md](docs/device-api.md)
+### Voraussetzungen
+
+- Home Assistant 2026.11 oder neuer (Marketplace eingebaut)
+- BAYERNLÜFTER mit WLAN-Platine Rev 2.x und Firmware **WSCR** (getestet mit WSCR264602 an einem Comfort BV-WRG-C/FC)
+- Home Assistant erreicht das Gerät per HTTP (Port 80) oder HTTPS (Port 443)
+
+### Installation (ab dem ersten Release)
+
+1. **Einstellungen → Marketplace → Add from link**: `https://github.com/NobseVomBerg/ha-bayernluft`, Kategorie *Integration*.
+2. Home Assistant neu starten.
+3. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Bayernluft**, IP-Adresse des Geräts eingeben. Für jedes weitere Gerät wiederholen.
+
+### Funktionen
+
+- Live-Werte per WebSocket (das Gerät schickt sekündlich), Rückfall auf HTTP-Abfrage
+- Entitäten nur für die Werte, die das Gerät hat (z. B. keine Feuchte-Entitäten ohne Feuchtefühler)
+- Temperaturen, Feuchte, Feuchtetransport, Wärmerückgewinnung, Lüfterstufen, Betriebsart, Betriebsstunden, Zustandsmerker
+- Messwerte höchstens alle 30 s an Home Assistant (einstellbar), Zustandswechsel sofort
+- Diagnose-Download ohne MAC, IP und Gerätenamen
+- Geplant: Steuerung, Auswertungen, Seitenleisten-Panel, Import des SD-Loggers – siehe [docs/PLAN.md](docs/PLAN.md)
+
+### Gut zu wissen
+
+- Die Firmware beendet jede WebSocket-Verbindung nach wenigen Sekunden; die Integration verbindet sich sofort neu. Ist zusätzlich die Weboberfläche des Geräts offen, teilen sich beide die Daten (kurze Lücken).
+- Schnittstelle des Geräts: [docs/device-api.md](docs/device-api.md)
+
+## English
+
+### Requirements
+
+- Home Assistant 2026.11 or newer (built-in Marketplace)
+- BAYERNLÜFTER with Wi-Fi board rev 2.x and firmware **WSCR** (tested with WSCR264602 on a Comfort BV-WRG-C/FC)
+- Home Assistant can reach the unit via HTTP (port 80) or HTTPS (port 443)
+
+### Installation (from the first release on)
+
+1. **Settings → Marketplace → Add from link**: `https://github.com/NobseVomBerg/ha-bayernluft`, category *Integration*.
+2. Restart Home Assistant.
+3. **Settings → Devices & services → Add integration → Bayernluft**, enter the unit's IP address. Repeat for every unit.
+
+### Features
+
+- Live values via WebSocket (the unit pushes every second), falling back to HTTP polling
+- Entities only for values the unit has (e.g. no humidity entities without humidity sensors)
+- Temperatures, humidity, moisture transport, heat recovery, fan stages, operating mode, operating hours, state flags
+- Measured values reach Home Assistant at most every 30 s (configurable), changes of state at once
+- Diagnostics download without MAC, IP and device name
+- Planned: control, analytics, sidebar panel, import of the SD logger – see [docs/PLAN.md](docs/PLAN.md) (German)
 
 ## Hinweis / Disclaimer
 

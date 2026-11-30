@@ -38,7 +38,9 @@ async def test_setup_and_unload(
     assert feed.running
     assert feed.kwargs["use_websocket"] is True
 
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, MAC)})
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, MAC), mock_config_entry.entry_id
+    )
     assert device is not None
     assert device.name == "Bayernluefter_Test"
     assert device.sw_version == "WSCR264602"

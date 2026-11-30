@@ -160,7 +160,9 @@ class BayernluftLiveCoordinator(DataUpdateCoordinator[LiveData]):
             return
         self._firmware = data.fw_wifi
         registry = dr.async_get(self.hass)
-        device = registry.async_get_device(identifiers={(DOMAIN, self.config_entry.unique_id)})
+        device = registry.async_get_device_by_identifier(
+            (DOMAIN, self.config_entry.unique_id), self.config_entry.entry_id
+        )
         if device is not None:
             registry.async_update_device(device.id, sw_version=data.fw_wifi)
 

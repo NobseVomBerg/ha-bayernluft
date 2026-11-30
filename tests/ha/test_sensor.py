@@ -192,5 +192,7 @@ async def test_firmware_update_reaches_device_registry(
     await _setup(hass, mock_config_entry)
     mock_feed.instances[0].push(make_live(FW_WiFi="WSCR264700", SystemOn="0"))
     await hass.async_block_till_done()
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, MAC)})
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, MAC), mock_config_entry.entry_id
+    )
     assert device.sw_version == "WSCR264700"

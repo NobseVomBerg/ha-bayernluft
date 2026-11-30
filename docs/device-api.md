@@ -15,6 +15,14 @@ Platzhalter: `<host>` = IP oder `<MAC>.local`, `<MAC>` = 12 Hex-Zeichen ohne Tre
 
 Alle Vorlagen sind Dateien im Gerät und können vom Nutzer geändert werden. Unveränderte Vorlagen ersetzt ein Firmware-Update.
 
+### Verhalten des WebSockets (gemessen 30.11.2026, WSCR264602)
+
+- Das Gerät **schließt jede Verbindung nach wenigen Sekunden selbst**: mit einem Client nach ~5 s (≈ 5 Frames), mit zwei Clients nach ~2–3 s. Close-Code ist 1000 („normal“), aber mit vertauschten Bytes gesendet → kommt als **59395** (0xE803) an. Pings des Clients ändern daran nichts.
+- Die eigene Startseite verbindet sich dann einfach neu (`live.js`: nach 5 s).
+- Mit sofortigem Neuverbinden (0,5 s) liefert ein einzelner Client lückenlos Daten: 55 Frames in 60 s, längste Lücke 2 s, HTTP bleibt erreichbar.
+- Zwei gleichzeitige Clients (z. B. Home Assistant + offene Geräteseite) teilen sich die Frames; einzelne Verbindungen werden dann ohne Daten geschlossen, Lücken bis ~10 s.
+- Kein Set-Cookie ohne Passwort; der Client sendet nichts.
+
 ### Felder (`export=live`)
 
 | Feld | Bedeutung | Format / Einheit |
@@ -41,11 +49,20 @@ Plausibilitätsprüfung: WRG = (T<sub>Zuluft</sub> − T<sub>Außen</sub>) / (T<
 
 | Endpunkt | Inhalt |
 |---|---|
-| `GET /stunden.html` | Betriebsstunden je Stufe 1–10 (Stunden + angefangene Minuten) und gesamt, nur als HTML |
-| `GET /logdata?n=<Anzahl>&ab=<von>&bis=<bis>` | Logger-Daten: Kopfzeilen `#von=`, `#bis=`, `#iv=` (Intervall in min), Datenzeilen `;`-getrennt; ohne Karte `#fehler=keine Daten` |
+| `GET /stunden.html` | Betriebsstunden je Stufe 1–10 (Stunden + angefangene Minuten) und gesamt, nur als HTML; Zählung im Minutentakt in der gepufferten Uhr, Sicherung einmal täglich |
+| `GET /logdata?n=<Anzahl>&ab=<JJJJMMTTHHMM>&bis=<JJJJMMTTHHMM>` | Logger-Daten, siehe unten; ohne Karte `#fehler=keine Daten` |
 | `GET /browser.html?list=1&fs=sd&dir=%2Flog` | Dateiliste als JSON (`card`, `total`, `used`, `items[{n,s,d}]`); `fs=spiffs` für den internen Speicher |
 | `GET /browser.html?fs=sd&dir=%2Flog&download=<Datei>` | Datei herunterladen (Jahresdatei des Loggers) |
 | `GET /diagramm.html` | Diagrammseite des Geräts; zeigt Logger-Zustand (an/aus, Intervall, SD-Karte erkannt) |
+
+### Logger-Format (`logdata`)
+
+Laut Parser der Geräteseite `diagramm.html` (mit SD-Karte noch nicht gesehen):
+
+- Kopfzeilen: `#von=TT.MM.JJJJ;HH:MM`, `#bis=…`, `#iv=<min>`, `#sep=<Dezimaltrenner>` (Vorgabe `,`), `#jahr=`, `#jahre=`, `#fehler=`.
+- Datenzeilen, `;`-getrennt: Datum; Uhrzeit; Frischluft °C; Abluft °C; Zuluft °C; rel. Feuchte Abluft; rel. Feuchte Zuluft; abs. Feuchte Abluft; abs. Feuchte Zuluft; WRG %; Feuchtetransport g/24 h; *WG (unbekannt)*; Stufe Abluft; Stufe Zuluft; Frostschutz; *ZU (unbekannt)*.
+- Endet die Antwort nicht mit einem Zeilenumbruch, war die Übertragung abgebrochen – letzte Zeile verwerfen.
+- Der Logger schreibt nicht, solange kein Lüfter läuft; eine Datei je Jahr.
 
 ## Befehle (HTTP-GET auf `/index.html?…`) – noch ungeprüft
 

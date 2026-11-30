@@ -17,7 +17,7 @@ Stand: 30.11.2026 · Ziel-HA: 2026.11 (Marketplace eingebaut) · Domain: `bayern
 
 ```
 custom_components/bayernluft/
-  api/            reiner Python-Client ohne HA-Import: Verbindung, Parser, Modelle, Fehler
+  pybayernluft/   reiner Python-Client ohne HA-Import: HTTP-Client, Live-Feed, Parser, Modelle, Fehler
   __init__.py     Setup je Config-Entry, runtime_data, Panel- und WebSocket-API-Registrierung
   coordinator.py  Live-Coordinator (WebSocket + Rückfall-Polling), langsamer Coordinator (Betriebsstunden)
   config_flow.py  Einrichtung (Host, HTTPS, Passwort optional), Reconfigure, Reauth, Optionen
@@ -39,10 +39,11 @@ custom_components/bayernluft/
 ### Datenweg WebSocket (iot_class `local_push`)
 
 - `ws://<host>/ws` bzw. `wss://` bei HTTPS (selbst signiertes Zertifikat; Prüfung abschaltbar). Das Gerät schickt ~1×/s das komplette Live-JSON; der Client sendet nichts.
+- **Rotation**: Das Gerät schließt jede Verbindung nach ~5 s (Code 1000, byte-vertauscht als 59395). Normales Schließen nach gültigen Daten → sofort neu verbinden (0,5 s), kein Rückfall. Gemessen: 55 Frames/60 s, längste Lücke 2 s.
 - **Drosselung** gegen Recorder-Last: Zustandswechsel (Ein/Aus, Betriebsart, Stufen, Merker) sofort; Messwerte höchstens alle *n* Sekunden (Option, Vorgabe 30 s).
 - **Watchdog**: kein Frame seit 15 s → Neuaufbau mit Backoff (5 s … 5 min). Solange der WebSocket fehlt: `?export=live` alle 30 s. Mehrere Fehlschläge → Entitäten „nicht verfügbar“.
 - **Passwort**: Anmeldung per HTTP (Session-Cookie, 30 min Leerlauf-Timeout), Cookie für den WebSocket; alle 10 min `?export=live` als Keep-alive (so macht es auch die Geräteseite).
-- Zu prüfen: wie viele WebSocket-Clients das Gerät gleichzeitig verträgt (HA + offener Browser).
+- Mehrere Clients (HA + offene Geräteseite) teilen sich die Frames; Lücken bis ~10 s, HA fällt dann zeitweise auf HTTP zurück.
 
 ## Entitäten (große Variante Comfort BV-WRG-C/FC)
 
@@ -84,8 +85,8 @@ Alle Auswertungen entstehen im Backend als Entitäten/Statistiken – sie sind d
 
 ## Schritte
 
-0. Grundgerüst: Ordner, git, Lizenz, `hacs.json`, Plan, Geräte-API-Doku.
-1. API-Client (lesend) inkl. WebSocket, Parser, Fixtures, Tests; Live-Lesetest.
+0. ✅ Grundgerüst: Ordner, git, Lizenz, `hacs.json`, Plan, Geräte-API-Doku.
+1. ✅ API-Client (lesend) inkl. WebSocket, Parser, Fixtures, Tests; Live-Lesetest (30.11.2026).
 2. Integrations-Basis: Config-Flow, Coordinator (WebSocket + Rückfall), Sensoren/Binärsensoren, Diagnose, DE/EN, CI.
 3. GitHub-Repo anlegen, Release v0.1.0-beta (nur lesend), Installation in HA (mit OK), Beobachtung.
 4. Steuerung (fan/number/button) gegen Mocks, dann Befehlstest am Gerät mit OK.
@@ -97,7 +98,7 @@ Alle Auswertungen entstehen im Backend als Entitäten/Statistiken – sie sind d
 
 ## Offene Punkte
 
-- Laufende Stufe: steht nicht im Live-JSON (nur Motorstufen); MQTT liefert `speed`. Herleitung klären.
+- Laufende Stufe: steht nicht im Live-JSON (nur Motorstufen); vorerst Maximum aus Zu- und Abluftstufe (AutoAdapt drosselt nur die Zuluft). MQTT liefert `speed`.
 - `?speed=auto` (WSCR-Oberfläche) vs. `?speed=0` (alte Doku: Automatik; MQTT: 0 = Lüfter aus) → am Gerät prüfen.
 - Login-Ablauf bei gesetztem Benutzer-Passwort (Formular, Cookie-Name) → mit Testpasswort prüfen.
 - CSV-Spaltenformat des Loggers → erst mit SD-Karte sichtbar.

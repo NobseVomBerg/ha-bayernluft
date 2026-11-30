@@ -1,0 +1,6 @@
+# Local development and the API-client tests (no Home Assistant needed).
+# Versions are pinned on purpose; update deliberately.
+aiohttp==3.14.5
+pytest==9.2.0
+pytest-asyncio==1.5.0
+ruff==0.17.6

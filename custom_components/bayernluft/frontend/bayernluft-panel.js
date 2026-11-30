@@ -23,6 +23,7 @@ const TEXT = {
     supply: "Zuluft",
     extract: "Abluft",
     heatRecovery: "Wärmerückgewinnung",
+    ventilation: "Lüftung",
     stage: "Stufe",
     off: "Aus",
     automatic: "Automatik",
@@ -119,6 +120,7 @@ const TEXT = {
     supply: "Supply air",
     extract: "Extract air",
     heatRecovery: "Heat recovery",
+    ventilation: "Ventilation",
     stage: "Stage",
     off: "Off",
     automatic: "Automatic",
@@ -540,7 +542,7 @@ class BayernluftPanel extends HTMLElement {
         const card = await this._cardEl({
           type: "tile",
           entity: fanId,
-          name: device.name,
+          name: t.ventilation,
           features: [{ type: "fan-speed" }, { type: "fan-preset-modes", style: "icons" }],
           features_position: "bottom",
         });
@@ -1137,8 +1139,9 @@ const STYLE = `
   .toolbar .title { font-size: 20px; flex: 1; }
   .toolbar .menu { background: none; border: 0; color: inherit; cursor: pointer; padding: 8px; }
   .toolbar select { font: inherit; padding: 4px 8px; border-radius: 6px; }
-  .tabs { display: flex; gap: 4px; padding: 0 12px; overflow-x: auto;
+  .tabs { display: flex; gap: 4px; padding: 0 12px; overflow-x: auto; scrollbar-width: none;
           background: var(--app-header-background-color, var(--primary-color)); }
+  .tabs::-webkit-scrollbar { display: none; }
   .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--app-header-text-color, #fff);
                  opacity: 0.75; padding: 10px 12px; font: inherit; cursor: pointer; white-space: nowrap; }
   .tabs button.active { opacity: 1; border-bottom-color: var(--app-header-text-color, #fff); }

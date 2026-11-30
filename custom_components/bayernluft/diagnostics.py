@@ -53,6 +53,16 @@ async def async_get_config_entry_diagnostics(
                 ),
                 "measurement_interval": live.measurement_interval,
             },
+            "analytics": {
+                "water_removed_l": round(live.analytics.water_removed_l, 3),
+                "water_added_l": round(live.analytics.water_added_l, 3),
+                "heat_recovered_kwh": round(live.analytics.heat_recovered_kwh, 3),
+                "flow_per_stage_m3h": live.analytics.flow.known(),
+                "flow_samples_per_stage": {
+                    stage: len(values) for stage, values in live.analytics.flow.samples.items()
+                },
+            },
+            "firmware_latest": runtime.firmware.data if runtime.firmware else None,
             "live_raw": dict(live.data.raw) if live.data else None,
             "operating_hours": (
                 dict(hours.data.minutes_per_stage) if hours is not None and hours.data else None

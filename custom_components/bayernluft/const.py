@@ -24,9 +24,15 @@ CONF_MEASUREMENT_INTERVAL: Final = "measurement_interval"
 CONF_USE_WEBSOCKET: Final = "use_websocket"
 CONF_POLL_INTERVAL: Final = "poll_interval"
 CONF_REDETECT: Final = "redetect"
+CONF_FIRMWARE_CHECK: Final = "firmware_check"
 
 DEFAULT_MEASUREMENT_INTERVAL: Final = 30
 DEFAULT_POLL_INTERVAL: Final = 30
 DEFAULT_USE_WEBSOCKET: Final = True
 
+DEFAULT_FIRMWARE_CHECK: Final = False
+
 HOURS_UPDATE_INTERVAL: Final = timedelta(minutes=15)
+FIRMWARE_UPDATE_INTERVAL: Final = timedelta(hours=12)
+ANALYTICS_SAVE_DELAY: Final = 300  # seconds
+STORAGE_VERSION: Final = 1

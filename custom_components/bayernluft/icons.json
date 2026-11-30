@@ -38,6 +38,21 @@
       },
       "operating_hours_stage": {
         "default": "mdi:timer-outline"
+      },
+      "water_removed": {
+        "default": "mdi:water-minus"
+      },
+      "water_added": {
+        "default": "mdi:water-plus"
+      },
+      "heat_recovered": {
+        "default": "mdi:heat-wave"
+      },
+      "heat_recovery_power": {
+        "default": "mdi:heat-wave"
+      },
+      "air_flow": {
+        "default": "mdi:weather-windy"
       }
     },
     "binary_sensor": {

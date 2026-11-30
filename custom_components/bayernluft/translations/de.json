@@ -58,13 +58,15 @@
           "use_websocket": "Live-Daten per WebSocket",
           "measurement_interval": "Intervall für Messwerte",
           "poll_interval": "Abfrageintervall",
-          "redetect": "Sensoren neu erkennen"
+          "redetect": "Sensoren neu erkennen",
+          "firmware_check": "Neue Firmware anzeigen"
         },
         "data_description": {
           "use_websocket": "Das Gerät schickt seine Werte sekündlich. Aus: Werte werden nur per HTTP abgefragt.",
           "measurement_interval": "Messwerte werden höchstens so oft weitergegeben; Zustandswechsel sofort.",
           "poll_interval": "Gilt, solange der WebSocket nicht verfügbar ist, oder immer, wenn er ausgeschaltet ist.",
-          "redetect": "Prüft erneut, welche Sensoren das Gerät hat (z. B. nach Nachrüsten von Feuchtefühlern), und lädt die Integration neu."
+          "redetect": "Prüft erneut, welche Sensoren das Gerät hat (z. B. nach Nachrüsten von Feuchtefühlern), und lädt die Integration neu.",
+          "firmware_check": "Liest alle 12 Stunden die Firmware-Änderungsliste von bayernluft.de (Internetzugriff von Home Assistant). Installiert wird nichts: Updates spielt das Gerät selbst ein."
         }
       }
     },
@@ -137,6 +139,21 @@
       },
       "operating_hours_stage": {
         "name": "Betriebsstunden Stufe {stage}"
+      },
+      "water_removed": {
+        "name": "Wasser ausgelüftet"
+      },
+      "water_added": {
+        "name": "Feuchte eingetragen"
+      },
+      "heat_recovered": {
+        "name": "Wärme zurückgewonnen (Schätzung)"
+      },
+      "heat_recovery_power": {
+        "name": "Wärmerückgewinnung Leistung (Schätzung)"
+      },
+      "air_flow": {
+        "name": "Volumenstrom (Schätzung)"
       }
     },
     "binary_sensor": {
@@ -197,6 +214,11 @@
       },
       "sync_time": {
         "name": "Uhrzeit synchronisieren"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "Firmware"
       }
     }
   },

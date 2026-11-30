@@ -6,18 +6,23 @@ from homeassistant.const import CONF_HOST, CONF_PASSWORD, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.storage import Store
 
 from .const import (
     CAPABILITY_HUMIDITY,
     CAPABILITY_KEYS,
     CONF_CAPABILITIES,
+    CONF_FIRMWARE_CHECK,
     CONF_USE_HTTPS,
     CONF_VERIFY_SSL,
+    DEFAULT_FIRMWARE_CHECK,
     DOMAIN,
     LOGGER,
+    STORAGE_VERSION,
 )
 from .coordinator import (
     BayernluftConfigEntry,
+    BayernluftFirmwareCoordinator,
     BayernluftHoursCoordinator,
     BayernluftLiveCoordinator,
     BayernluftRuntimeData,
@@ -38,6 +43,7 @@ PLATFORMS: list[Platform] = [
     Platform.FAN,
     Platform.NUMBER,
     Platform.SENSOR,
+    Platform.UPDATE,
 ]
 
 
@@ -98,13 +104,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: BayernluftConfigEntry) -
         )
 
     live_coordinator = BayernluftLiveCoordinator(hass, entry, client, live)
+    await live_coordinator.async_load_analytics()
+    entry.async_on_unload(live_coordinator.async_save_analytics)
     hours_coordinator = await _async_setup_hours(hass, entry, client)
+
+    firmware_coordinator: BayernluftFirmwareCoordinator | None = None
+    if entry.options.get(CONF_FIRMWARE_CHECK, DEFAULT_FIRMWARE_CHECK):
+        firmware_coordinator = BayernluftFirmwareCoordinator(hass, entry)
+        await firmware_coordinator.async_refresh()
 
     entry.runtime_data = BayernluftRuntimeData(
         client=client,
         live=live_coordinator,
         hours=hours_coordinator,
         capabilities=capabilities,
+        firmware=firmware_coordinator,
     )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
@@ -140,3 +154,8 @@ async def _async_setup_hours(
 async def async_unload_entry(hass: HomeAssistant, entry: BayernluftConfigEntry) -> bool:
     """Unload a config entry; the live feed stops via async_on_unload."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: BayernluftConfigEntry) -> None:
+    """Delete the stored running totals when the entry is removed."""
+    await Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.analytics").async_remove()

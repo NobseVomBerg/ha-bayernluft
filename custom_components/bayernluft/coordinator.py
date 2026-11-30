@@ -16,9 +16,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import (
+    ANALYTICS_SAVE_DELAY,
     CONF_MEASUREMENT_INTERVAL,
     CONF_POLL_INTERVAL,
     CONF_USE_WEBSOCKET,
@@ -26,8 +29,10 @@ from .const import (
     DEFAULT_POLL_INTERVAL,
     DEFAULT_USE_WEBSOCKET,
     DOMAIN,
+    FIRMWARE_UPDATE_INTERVAL,
     HOURS_UPDATE_INTERVAL,
     LOGGER,
+    STORAGE_VERSION,
 )
 from .pybayernluft import (
     BayernluftAuthError,
@@ -39,6 +44,8 @@ from .pybayernluft import (
     LiveFeed,
     OperatingHours,
 )
+from .pybayernluft.analytics import Analytics
+from .pybayernluft.firmware import async_get_latest_firmware
 
 type BayernluftConfigEntry = ConfigEntry[BayernluftRuntimeData]
 
@@ -67,6 +74,7 @@ class BayernluftRuntimeData:
     live: BayernluftLiveCoordinator
     hours: BayernluftHoursCoordinator | None
     capabilities: Capabilities
+    firmware: BayernluftFirmwareCoordinator | None = None
 
 
 def discrete_changed(old: LiveData, new: LiveData) -> bool:
@@ -110,6 +118,31 @@ class BayernluftLiveCoordinator(DataUpdateCoordinator[LiveData]):
         self.data = initial
         self._last_publish = monotonic()
         self._firmware = initial.fw_wifi
+        self.analytics = Analytics()
+        self._store: Store[dict] = Store(
+            hass, STORAGE_VERSION, f"{DOMAIN}.{config_entry.entry_id}.analytics"
+        )
+        self._save_scheduled = False
+
+    async def async_load_analytics(self) -> None:
+        """Restore the running totals from the last run."""
+        self.analytics = Analytics.from_dict(await self._store.async_load())
+
+    async def async_save_analytics(self) -> None:
+        """Write the running totals now."""
+        await self._store.async_save(self.analytics.to_dict())
+
+    def _analytics_to_save(self) -> dict:
+        self._save_scheduled = False
+        return self.analytics.to_dict()
+
+    @callback
+    def _schedule_save(self) -> None:
+        # Store.async_delay_save postpones a pending write on every call, so
+        # only one write is scheduled at a time.
+        if not self._save_scheduled:
+            self._save_scheduled = True
+            self._store.async_delay_save(self._analytics_to_save, ANALYTICS_SAVE_DELAY)
 
     @override
     async def _async_update_data(self) -> LiveData:
@@ -131,6 +164,8 @@ class BayernluftLiveCoordinator(DataUpdateCoordinator[LiveData]):
     def _handle_data(self, data: LiveData) -> None:
         """Take data from the feed; pass it on when it matters."""
         now = monotonic()
+        self.analytics.feed(now, data)
+        self._schedule_save()
         if (
             self.last_update_success
             and self.data is not None
@@ -196,6 +231,33 @@ class BayernluftHoursCoordinator(DataUpdateCoordinator[OperatingHours | None]):
             raise ConfigEntryAuthFailed(
                 translation_domain=DOMAIN, translation_key="invalid_auth"
             ) from err
+        except BayernluftError as err:
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err
+
+
+class BayernluftFirmwareCoordinator(DataUpdateCoordinator[str | None]):
+    """Read the newest firmware version from the vendor's change list (opt-in)."""
+
+    config_entry: BayernluftConfigEntry
+
+    def __init__(self, hass: HomeAssistant, config_entry: BayernluftConfigEntry) -> None:
+        """Initialize the coordinator."""
+        super().__init__(
+            hass,
+            LOGGER,
+            config_entry=config_entry,
+            name=f"{DOMAIN} firmware",
+            update_interval=FIRMWARE_UPDATE_INTERVAL,
+        )
+
+    @override
+    async def _async_update_data(self) -> str | None:
+        try:
+            return await async_get_latest_firmware(async_get_clientsession(self.hass))
         except BayernluftError as err:
             raise UpdateFailed(
                 translation_domain=DOMAIN,

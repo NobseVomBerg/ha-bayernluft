@@ -14,6 +14,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.bayernluft.const import (
     CAPABILITY_HUMIDITY,
     CONF_CAPABILITIES,
+    CONF_FIRMWARE_CHECK,
     CONF_MEASUREMENT_INTERVAL,
     CONF_POLL_INTERVAL,
     CONF_REDETECT,
@@ -210,6 +211,7 @@ async def test_options(
         CONF_USE_WEBSOCKET: False,
         CONF_MEASUREMENT_INTERVAL: 60,
         CONF_POLL_INTERVAL: 20,
+        CONF_FIRMWARE_CHECK: False,
     }
     await hass.async_block_till_done()
     # The entry was reloaded with the new options.

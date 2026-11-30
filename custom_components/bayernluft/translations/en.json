@@ -58,13 +58,15 @@
           "use_websocket": "Live data via WebSocket",
           "measurement_interval": "Interval for measured values",
           "poll_interval": "Polling interval",
-          "redetect": "Detect sensors again"
+          "redetect": "Detect sensors again",
+          "firmware_check": "Show new firmware"
         },
         "data_description": {
           "use_websocket": "The unit pushes its values every second. Off: values are polled over HTTP only.",
           "measurement_interval": "Measured values are passed on at most this often; changes of state at once.",
           "poll_interval": "Used while the WebSocket is not available, or always if it is off.",
-          "redetect": "Checks again which sensors the unit has (e.g. after fitting humidity sensors) and reloads the integration."
+          "redetect": "Checks again which sensors the unit has (e.g. after fitting humidity sensors) and reloads the integration.",
+          "firmware_check": "Reads the firmware change list from bayernluft.de every 12 hours (internet access from Home Assistant). Nothing is installed: the unit updates itself."
         }
       }
     },
@@ -137,6 +139,21 @@
       },
       "operating_hours_stage": {
         "name": "Operating hours stage {stage}"
+      },
+      "water_removed": {
+        "name": "Water removed"
+      },
+      "water_added": {
+        "name": "Moisture brought in"
+      },
+      "heat_recovered": {
+        "name": "Heat recovered (estimate)"
+      },
+      "heat_recovery_power": {
+        "name": "Heat recovery power (estimate)"
+      },
+      "air_flow": {
+        "name": "Air flow (estimate)"
       }
     },
     "binary_sensor": {
@@ -197,6 +214,11 @@
       },
       "sync_time": {
         "name": "Synchronize clock"
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "Firmware"
       }
     }
   },

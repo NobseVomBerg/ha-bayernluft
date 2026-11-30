@@ -16,8 +16,12 @@ from homeassistant.const import (
     SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
     EntityCategory,
     UnitOfDensity,
+    UnitOfEnergy,
+    UnitOfPower,
     UnitOfTemperature,
     UnitOfTime,
+    UnitOfVolume,
+    UnitOfVolumeFlowRate,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -31,6 +35,7 @@ from .coordinator import (
 )
 from .entity import BayernluftEntity
 from .pybayernluft import FeedState, LiveData, OperatingHours
+from .pybayernluft.analytics import Analytics
 from .pybayernluft.models import (
     KEY_ABS_HUMIDITY_IN,
     KEY_ABS_HUMIDITY_OUT,
@@ -225,6 +230,65 @@ LIVE_SENSORS: tuple[BayernluftSensorDescription, ...] = (
 
 
 @dataclass(frozen=True, kw_only=True)
+class BayernluftAnalyticsDescription(SensorEntityDescription):
+    """A value computed from the live data over time."""
+
+    value_fn: Callable[[Analytics, LiveData], float | None]
+
+
+def _rounded(value: float | None, digits: int) -> float | None:
+    return None if value is None else round(value, digits)
+
+
+ANALYTICS_SENSORS: tuple[BayernluftAnalyticsDescription, ...] = (
+    BayernluftAnalyticsDescription(
+        key="water_removed",
+        translation_key="water_removed",
+        value_fn=lambda a, _: round(a.water_removed_l, 3),
+        native_unit_of_measurement=UnitOfVolume.LITERS,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        suggested_display_precision=2,
+    ),
+    BayernluftAnalyticsDescription(
+        key="water_added",
+        translation_key="water_added",
+        value_fn=lambda a, _: round(a.water_added_l, 3),
+        native_unit_of_measurement=UnitOfVolume.LITERS,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        suggested_display_precision=2,
+    ),
+    BayernluftAnalyticsDescription(
+        key="heat_recovered",
+        translation_key="heat_recovered",
+        value_fn=lambda a, _: round(a.heat_recovered_kwh, 4),
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        suggested_display_precision=2,
+    ),
+    BayernluftAnalyticsDescription(
+        key="heat_recovery_power",
+        translation_key="heat_recovery_power",
+        value_fn=lambda a, d: _rounded(a.heat_power(d), 1),
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+    ),
+    BayernluftAnalyticsDescription(
+        key="air_flow",
+        translation_key="air_flow",
+        value_fn=lambda a, d: _rounded(a.flow.flow(d.speed_in), 1),
+        device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
+        native_unit_of_measurement=UnitOfVolumeFlowRate.CUBIC_METERS_PER_HOUR,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+)
+
+
+@dataclass(frozen=True, kw_only=True)
 class BayernluftHoursDescription(SensorEntityDescription):
     """A sensor fed by the operating hours."""
 
@@ -279,6 +343,12 @@ async def async_setup_entry(
         if description.raw_key is None or runtime.capabilities.has(description.raw_key)
     ]
     entities.append(BayernluftConnectionSensor(runtime.live, entry))
+    if runtime.capabilities.has(KEY_HUMIDITY_TRANSPORT):
+        # Totals and the flow estimate need the moisture transport (humidity sensors).
+        entities.extend(
+            BayernluftAnalyticsSensor(runtime.live, entry, description)
+            for description in ANALYTICS_SENSORS
+        )
     if runtime.hours is not None:
         entities.extend(
             BayernluftHoursSensor(runtime.hours, entry, description)
@@ -308,6 +378,29 @@ class BayernluftLiveSensor(BayernluftEntity[BayernluftLiveCoordinator], SensorEn
         if self.coordinator.data is None:
             return None
         return self.entity_description.value_fn(self.coordinator.data)
+
+
+class BayernluftAnalyticsSensor(BayernluftEntity[BayernluftLiveCoordinator], SensorEntity):
+    """A running total or estimate computed by the integration."""
+
+    entity_description: BayernluftAnalyticsDescription
+
+    def __init__(
+        self,
+        coordinator: BayernluftLiveCoordinator,
+        entry: BayernluftConfigEntry,
+        description: BayernluftAnalyticsDescription,
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, entry, description.key)
+        self.entity_description = description
+
+    @property
+    def native_value(self) -> float | None:
+        """Return the computed value."""
+        if self.coordinator.data is None:
+            return None
+        return self.entity_description.value_fn(self.coordinator.analytics, self.coordinator.data)
 
 
 class BayernluftConnectionSensor(BayernluftEntity[BayernluftLiveCoordinator], SensorEntity):

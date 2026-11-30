@@ -52,6 +52,25 @@ _FIXED_VALUES: Mapping[tuple[str, str], frozenset[str]] = {
 }
 
 
+# Control commands: exactly one parameter per request on index.html, each with
+# its allowed values. Nothing else can be sent (no firmware, template, time,
+# number format or settings changes).
+_STAGES = frozenset(str(n) for n in range(11))
+_COMMAND_ALLOWLIST: Mapping[str, frozenset[str]] = {
+    "power": frozenset({"on", "off"}),
+    "speed": frozenset({*(str(n) for n in range(1, 11)), "auto"}),
+    "speedIn": _STAGES,
+    "speedOut": _STAGES,
+    "speedFrM": frozenset(str(n) for n in range(0, 51, 5)),
+    "button": frozenset({"timer"}),
+    "TimeSync": frozenset({"1"}),
+}
+
+MAX_STAGE = 10
+MAX_ANTIFREEZE = 50
+ANTIFREEZE_STEP = 5
+
+
 @dataclass(frozen=True, slots=True)
 class HostAddress:
     """Normalized address of a device."""
@@ -188,6 +207,84 @@ class BayernluftClient:
         except UnicodeDecodeError:
             # The YAML-style export template is stored in Latin-1.
             return raw.decode("latin-1")
+
+    # --- control commands ---------------------------------------------------------
+
+    @staticmethod
+    def _check_command(name: str, value: str) -> None:
+        allowed = _COMMAND_ALLOWLIST.get(name)
+        if allowed is None or value not in allowed:
+            raise ValueError(f"Command not allowed: {name}={value}")
+
+    async def _send_command(self, name: str, value: str) -> None:
+        """Send one command; the device answers with its start page."""
+        self._check_command(name, value)
+        query = {name: value, **self.auth_params()}
+        url = f"{self.base_url}/index.html"
+        _LOGGER.debug("Sending %s=%s to %s", name, value, self._host)
+        try:
+            async with self._session.get(
+                url,
+                params=query,
+                ssl=self.ssl,
+                timeout=self._timeout,
+                allow_redirects=False,
+            ) as response:
+                if response.status in (401, 403):
+                    raise BayernluftAuthError(f"HTTP {response.status} for {name}")
+                if response.status in (301, 302, 303, 307, 308):
+                    location = response.headers.get("Location", "")
+                    if "login" in location.lower() or "unlock" in location.lower():
+                        raise BayernluftAuthError(f"Redirect to {location} for {name}")
+                    return
+                if response.status != 200:
+                    raise BayernluftResponseError(f"HTTP {response.status} for {name}")
+                raw = await response.read()
+        except TimeoutError as err:
+            raise BayernluftConnectionError(f"Timeout talking to {self._host}") from err
+        except aiohttp.ClientError as err:
+            raise BayernluftConnectionError(f"Cannot reach {self._host}: {err}") from err
+        if looks_like_login_page(raw.decode("utf-8", errors="replace")):
+            raise BayernluftAuthError(f"The device asks for a password ({name})")
+
+    async def async_set_power(self, on: bool) -> None:
+        """Switch the unit's own control on or off.
+
+        Off also sets the fan stage to 0 and disables the frost protection.
+        """
+        await self._send_command("power", "on" if on else "off")
+
+    async def async_set_stage(self, stage: int) -> None:
+        """Set the fan stage 1-10 (freezes the automatic in some operating modes)."""
+        if not 1 <= stage <= MAX_STAGE:
+            raise ValueError("stage must be between 1 and 10")
+        await self._send_command("speed", str(stage))
+
+    async def async_release_automatic(self) -> None:
+        """Let the unit's automatic choose the stage again."""
+        await self._send_command("speed", "auto")
+
+    async def async_set_supply_stage(self, stage: int) -> None:
+        """Set the supply air motor 0-10 (only while the unit's control is off)."""
+        await self._send_command("speedIn", str(stage))
+
+    async def async_set_extract_stage(self, stage: int) -> None:
+        """Set the extract air motor 0-10 (only while the unit's control is off)."""
+        await self._send_command("speedOut", str(stage))
+
+    async def async_set_antifreeze_output(self, value: int) -> None:
+        """Set the frost protection output 0-50 in steps of 5 (only while off)."""
+        await self._send_command("speedFrM", str(value))
+
+    async def async_press_timer(self) -> None:
+        """Press the timer button: maximum stage for one more hour."""
+        await self._send_command("button", "timer")
+
+    async def async_sync_time(self) -> None:
+        """Let the unit set its clock from the internet time server."""
+        await self._send_command("TimeSync", "1")
+
+    # --- read requests --------------------------------------------------------------
 
     async def async_get_live(self) -> LiveData:
         """Read the live values (JSON export, falling back to the default export)."""

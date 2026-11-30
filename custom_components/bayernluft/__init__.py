@@ -32,7 +32,13 @@ from .pybayernluft import (
     detect_capabilities,
 )
 
-PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
+PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.FAN,
+    Platform.NUMBER,
+    Platform.SENSOR,
+]
 
 
 def capabilities_from_entry(entry: BayernluftConfigEntry, live: LiveData) -> Capabilities:

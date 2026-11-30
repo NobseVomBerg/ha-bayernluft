@@ -49,6 +49,8 @@ class FakeDevice:
     ws_frames_before_close: int = 3
     ws_close_code: int = 1000
     ws_answers_close: bool = True
+    command_status: int = 200
+    command_location: str = "/index.html"
     requests: list[tuple[str, dict[str, str]]] = field(default_factory=list)
     ws_connects: int = 0
 
@@ -65,6 +67,13 @@ class FakeDevice:
             if self.live_mode == "html":
                 return web.Response(text="<html>unknown</html>", content_type="text/html")
             return web.Response(text=json.dumps(self.live, indent="\t"))
+        if export is None and request.query:
+            # a control command
+            if self.command_status in (301, 302, 303):
+                raise web.HTTPFound(self.command_location)
+            if self.command_status != 200:
+                return web.Response(status=self.command_status, text="error")
+            return web.Response(text="<html>index</html>", content_type="text/html")
         if export == "1":
             text = "# comment\n" + "".join(f"{k}: {v}\n" for k, v in self.live.items())
             return web.Response(body=text.encode("latin-1"), content_type="text/plain")

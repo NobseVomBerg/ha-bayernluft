@@ -33,6 +33,16 @@ from custom_components.bayernluft.pybayernluft.parser import (
 )
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
+COMMANDS = (
+    "async_set_power",
+    "async_set_stage",
+    "async_release_automatic",
+    "async_set_supply_stage",
+    "async_set_extract_stage",
+    "async_set_antifreeze_output",
+    "async_press_timer",
+    "async_sync_time",
+)
 MAC = "A0B1C2D3E4F5"
 HOST = "192.0.2.10"
 
@@ -74,6 +84,8 @@ def mock_client(live_data: LiveData, operating_hours: OperatingHours) -> Generat
     client.base_url = f"http://{HOST}"
     client.async_get_live = AsyncMock(return_value=live_data)
     client.async_get_operating_hours = AsyncMock(return_value=operating_hours)
+    for command in COMMANDS:
+        setattr(client, command, AsyncMock(return_value=None))
     client_class = MagicMock(return_value=client)
     with (
         patch("custom_components.bayernluft.BayernluftClient", client_class),

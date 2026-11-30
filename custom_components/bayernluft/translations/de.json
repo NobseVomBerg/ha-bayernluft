@@ -75,22 +75,54 @@
   },
   "entity": {
     "sensor": {
-      "temperature_outdoor": { "name": "Außenluft-Temperatur" },
-      "temperature_supply": { "name": "Zuluft-Temperatur" },
-      "temperature_extract": { "name": "Abluft-Temperatur" },
-      "humidity_supply": { "name": "Zuluft-Feuchte" },
-      "humidity_extract": { "name": "Abluft-Feuchte" },
-      "absolute_humidity_supply": { "name": "Zuluft absolute Feuchte" },
-      "absolute_humidity_extract": { "name": "Abluft absolute Feuchte" },
-      "humidity_transport": { "name": "Feuchtetransport" },
-      "heat_recovery": { "name": "Wärmerückgewinnung" },
-      "fan_stage": { "name": "Lüfterstufe" },
-      "fan_stage_supply": { "name": "Lüfterstufe Zuluft" },
-      "fan_stage_extract": { "name": "Lüfterstufe Abluft" },
-      "antifreeze_output": { "name": "Frostschutz-Stellwert" },
-      "operating_mode": { "name": "Betriebsart" },
-      "signal_strength": { "name": "WLAN-Signal" },
-      "clock_offset": { "name": "Abweichung Geräteuhr" },
+      "temperature_outdoor": {
+        "name": "Außenluft-Temperatur"
+      },
+      "temperature_supply": {
+        "name": "Zuluft-Temperatur"
+      },
+      "temperature_extract": {
+        "name": "Abluft-Temperatur"
+      },
+      "humidity_supply": {
+        "name": "Zuluft-Feuchte"
+      },
+      "humidity_extract": {
+        "name": "Abluft-Feuchte"
+      },
+      "absolute_humidity_supply": {
+        "name": "Zuluft absolute Feuchte"
+      },
+      "absolute_humidity_extract": {
+        "name": "Abluft absolute Feuchte"
+      },
+      "humidity_transport": {
+        "name": "Feuchtetransport"
+      },
+      "heat_recovery": {
+        "name": "Wärmerückgewinnung"
+      },
+      "fan_stage": {
+        "name": "Lüfterstufe"
+      },
+      "fan_stage_supply": {
+        "name": "Lüfterstufe Zuluft"
+      },
+      "fan_stage_extract": {
+        "name": "Lüfterstufe Abluft"
+      },
+      "antifreeze_output": {
+        "name": "Frostschutz-Stellwert"
+      },
+      "operating_mode": {
+        "name": "Betriebsart"
+      },
+      "signal_strength": {
+        "name": "WLAN-Signal"
+      },
+      "clock_offset": {
+        "name": "Abweichung Geräteuhr"
+      },
       "connection": {
         "name": "Verbindung",
         "state": {
@@ -100,23 +132,92 @@
           "offline": "Offline"
         }
       },
-      "operating_hours": { "name": "Betriebsstunden" },
-      "operating_hours_stage": { "name": "Betriebsstunden Stufe {stage}" }
+      "operating_hours": {
+        "name": "Betriebsstunden"
+      },
+      "operating_hours_stage": {
+        "name": "Betriebsstunden Stufe {stage}"
+      }
     },
     "binary_sensor": {
-      "regulation": { "name": "Geräteregelung" },
-      "frost_protection": { "name": "Frostschutz" },
-      "defrost": { "name": "Abtaubetrieb" },
-      "stage_frozen": { "name": "Stufe fixiert" },
-      "timer": { "name": "Timer" },
-      "cross_ventilation": { "name": "Querlüftung" },
-      "landlord_mode": { "name": "Vermietermodus" }
+      "regulation": {
+        "name": "Geräteregelung"
+      },
+      "frost_protection": {
+        "name": "Frostschutz"
+      },
+      "defrost": {
+        "name": "Abtaubetrieb"
+      },
+      "stage_frozen": {
+        "name": "Stufe fixiert"
+      },
+      "timer": {
+        "name": "Timer"
+      },
+      "cross_ventilation": {
+        "name": "Querlüftung"
+      },
+      "landlord_mode": {
+        "name": "Vermietermodus"
+      },
+      "frost_risk": {
+        "name": "Frostrisiko (Regelung aus)"
+      }
+    },
+    "fan": {
+      "ventilation": {
+        "name": "Lüftung",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "auto": "Automatik"
+            }
+          }
+        }
+      }
+    },
+    "number": {
+      "supply_stage_manual": {
+        "name": "Zuluft-Stufe (manuell)"
+      },
+      "extract_stage_manual": {
+        "name": "Abluft-Stufe (manuell)"
+      },
+      "antifreeze_output_manual": {
+        "name": "Frostschutz-Stellwert (manuell)"
+      }
+    },
+    "button": {
+      "timer": {
+        "name": "Timer +1 h"
+      },
+      "release_automatic": {
+        "name": "Automatik freigeben"
+      },
+      "sync_time": {
+        "name": "Uhrzeit synchronisieren"
+      }
     }
   },
   "exceptions": {
-    "cannot_connect": { "message": "Gerät unter {host} nicht erreichbar: {error}" },
-    "invalid_auth": { "message": "Das Gerät hat das Passwort abgelehnt." },
-    "wrong_device": { "message": "Unter {host} antwortet ein anderes Gerät. Bei geänderter Adresse den Eintrag neu konfigurieren." },
-    "update_failed": { "message": "Lesen vom Gerät fehlgeschlagen: {error}" }
+    "cannot_connect": {
+      "message": "Gerät unter {host} nicht erreichbar: {error}"
+    },
+    "invalid_auth": {
+      "message": "Das Gerät hat das Passwort abgelehnt."
+    },
+    "wrong_device": {
+      "message": "Unter {host} antwortet ein anderes Gerät. Bei geänderter Adresse den Eintrag neu konfigurieren."
+    },
+    "update_failed": {
+      "message": "Lesen vom Gerät fehlgeschlagen: {error}"
+    },
+    "command_failed": {
+      "message": "Das Gerät hat den Befehl nicht angenommen: {error}"
+    },
+    "manual_requires_off": {
+      "message": "Manuelle Motorwerte wirken nur bei ausgeschalteter Geräteregelung. Schalte die Lüftung zuerst aus."
+    }
   }
 }

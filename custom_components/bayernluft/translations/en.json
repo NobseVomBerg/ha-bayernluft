@@ -75,22 +75,54 @@
   },
   "entity": {
     "sensor": {
-      "temperature_outdoor": { "name": "Outdoor air temperature" },
-      "temperature_supply": { "name": "Supply air temperature" },
-      "temperature_extract": { "name": "Extract air temperature" },
-      "humidity_supply": { "name": "Supply air humidity" },
-      "humidity_extract": { "name": "Extract air humidity" },
-      "absolute_humidity_supply": { "name": "Supply air absolute humidity" },
-      "absolute_humidity_extract": { "name": "Extract air absolute humidity" },
-      "humidity_transport": { "name": "Moisture transport" },
-      "heat_recovery": { "name": "Heat recovery efficiency" },
-      "fan_stage": { "name": "Fan stage" },
-      "fan_stage_supply": { "name": "Supply fan stage" },
-      "fan_stage_extract": { "name": "Extract fan stage" },
-      "antifreeze_output": { "name": "Frost protection output" },
-      "operating_mode": { "name": "Operating mode" },
-      "signal_strength": { "name": "Wi-Fi signal" },
-      "clock_offset": { "name": "Device clock offset" },
+      "temperature_outdoor": {
+        "name": "Outdoor air temperature"
+      },
+      "temperature_supply": {
+        "name": "Supply air temperature"
+      },
+      "temperature_extract": {
+        "name": "Extract air temperature"
+      },
+      "humidity_supply": {
+        "name": "Supply air humidity"
+      },
+      "humidity_extract": {
+        "name": "Extract air humidity"
+      },
+      "absolute_humidity_supply": {
+        "name": "Supply air absolute humidity"
+      },
+      "absolute_humidity_extract": {
+        "name": "Extract air absolute humidity"
+      },
+      "humidity_transport": {
+        "name": "Moisture transport"
+      },
+      "heat_recovery": {
+        "name": "Heat recovery efficiency"
+      },
+      "fan_stage": {
+        "name": "Fan stage"
+      },
+      "fan_stage_supply": {
+        "name": "Supply fan stage"
+      },
+      "fan_stage_extract": {
+        "name": "Extract fan stage"
+      },
+      "antifreeze_output": {
+        "name": "Frost protection output"
+      },
+      "operating_mode": {
+        "name": "Operating mode"
+      },
+      "signal_strength": {
+        "name": "Wi-Fi signal"
+      },
+      "clock_offset": {
+        "name": "Device clock offset"
+      },
       "connection": {
         "name": "Connection",
         "state": {
@@ -100,23 +132,92 @@
           "offline": "Offline"
         }
       },
-      "operating_hours": { "name": "Operating hours" },
-      "operating_hours_stage": { "name": "Operating hours stage {stage}" }
+      "operating_hours": {
+        "name": "Operating hours"
+      },
+      "operating_hours_stage": {
+        "name": "Operating hours stage {stage}"
+      }
     },
     "binary_sensor": {
-      "regulation": { "name": "Unit control" },
-      "frost_protection": { "name": "Frost protection" },
-      "defrost": { "name": "Defrosting" },
-      "stage_frozen": { "name": "Fan stage fixed" },
-      "timer": { "name": "Timer" },
-      "cross_ventilation": { "name": "Cross ventilation" },
-      "landlord_mode": { "name": "Landlord mode" }
+      "regulation": {
+        "name": "Unit control"
+      },
+      "frost_protection": {
+        "name": "Frost protection"
+      },
+      "defrost": {
+        "name": "Defrosting"
+      },
+      "stage_frozen": {
+        "name": "Fan stage fixed"
+      },
+      "timer": {
+        "name": "Timer"
+      },
+      "cross_ventilation": {
+        "name": "Cross ventilation"
+      },
+      "landlord_mode": {
+        "name": "Landlord mode"
+      },
+      "frost_risk": {
+        "name": "Frost risk (unit control off)"
+      }
+    },
+    "fan": {
+      "ventilation": {
+        "name": "Ventilation",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "auto": "Automatic"
+            }
+          }
+        }
+      }
+    },
+    "number": {
+      "supply_stage_manual": {
+        "name": "Supply fan stage (manual)"
+      },
+      "extract_stage_manual": {
+        "name": "Extract fan stage (manual)"
+      },
+      "antifreeze_output_manual": {
+        "name": "Frost protection output (manual)"
+      }
+    },
+    "button": {
+      "timer": {
+        "name": "Timer +1 h"
+      },
+      "release_automatic": {
+        "name": "Release automatic"
+      },
+      "sync_time": {
+        "name": "Synchronize clock"
+      }
     }
   },
   "exceptions": {
-    "cannot_connect": { "message": "Cannot reach the unit at {host}: {error}" },
-    "invalid_auth": { "message": "The unit rejected the password." },
-    "wrong_device": { "message": "Another unit answers at {host}. Reconfigure the entry if the address changed." },
-    "update_failed": { "message": "Reading the unit failed: {error}" }
+    "cannot_connect": {
+      "message": "Cannot reach the unit at {host}: {error}"
+    },
+    "invalid_auth": {
+      "message": "The unit rejected the password."
+    },
+    "wrong_device": {
+      "message": "Another unit answers at {host}. Reconfigure the entry if the address changed."
+    },
+    "update_failed": {
+      "message": "Reading the unit failed: {error}"
+    },
+    "command_failed": {
+      "message": "The unit did not accept the command: {error}"
+    },
+    "manual_requires_off": {
+      "message": "Manual motor values only work while the unit control is off. Switch the ventilation off first."
+    }
   }
 }

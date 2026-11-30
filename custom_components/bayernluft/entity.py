@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from typing import Any
 
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo, format_mac
 from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 
 from .const import DOMAIN, MANUFACTURER, MODEL
-from .coordinator import BayernluftConfigEntry
+from .coordinator import BayernluftConfigEntry, BayernluftLiveCoordinator
+from .pybayernluft import BayernluftAuthError, BayernluftClient, BayernluftError
 
 
 def device_info(entry: BayernluftConfigEntry) -> DeviceInfo:
@@ -38,3 +41,30 @@ class BayernluftEntity[CoordinatorT: DataUpdateCoordinator[Any]](CoordinatorEnti
         super().__init__(coordinator)
         self._attr_unique_id = f"{entry.unique_id}_{key}"
         self._attr_device_info = device_info(entry)
+
+
+class BayernluftControlEntity(BayernluftEntity[BayernluftLiveCoordinator]):
+    """An entity that sends commands to the unit."""
+
+    @property
+    def client(self) -> BayernluftClient:
+        """The client of the unit."""
+        return self.coordinator.client
+
+    async def async_send(self, *commands: Callable[[], Awaitable[None]]) -> None:
+        """Send commands in order, then read the result back at once."""
+        try:
+            for command in commands:
+                await command()
+        except BayernluftAuthError as err:
+            self.coordinator.config_entry.async_start_reauth(self.hass)
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="invalid_auth"
+            ) from err
+        except BayernluftError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="command_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err
+        await self.coordinator.async_request_refresh()

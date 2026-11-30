@@ -137,3 +137,95 @@ def test_urls(session: aiohttp.ClientSession) -> None:
     assert https.websocket_url == "wss://192.0.2.10/ws"
     assert https.ssl is False
     assert BayernluftClient(session, "192.0.2.10", use_https=True, verify_ssl=True).ssl is True
+
+
+@pytest.mark.parametrize(
+    ("call", "query"),
+    [
+        (lambda c: c.async_set_power(True), {"power": "on"}),
+        (lambda c: c.async_set_power(False), {"power": "off"}),
+        (lambda c: c.async_set_stage(1), {"speed": "1"}),
+        (lambda c: c.async_set_stage(10), {"speed": "10"}),
+        (lambda c: c.async_release_automatic(), {"speed": "auto"}),
+        (lambda c: c.async_set_supply_stage(0), {"speedIn": "0"}),
+        (lambda c: c.async_set_extract_stage(7), {"speedOut": "7"}),
+        (lambda c: c.async_set_antifreeze_output(25), {"speedFrM": "25"}),
+        (lambda c: c.async_press_timer(), {"button": "timer"}),
+        (lambda c: c.async_sync_time(), {"TimeSync": "1"}),
+    ],
+)
+async def test_commands(
+    device: tuple[FakeDevice, str], session: aiohttp.ClientSession, call, query
+) -> None:
+    fake, host = device
+    await call(BayernluftClient(session, host))
+    assert fake.requests == [("/index.html", query)]
+
+
+async def test_command_with_password(
+    device: tuple[FakeDevice, str], session: aiohttp.ClientSession
+) -> None:
+    fake, host = device
+    await BayernluftClient(session, host, password="geheim").async_press_timer()
+    assert fake.requests == [("/index.html", {"button": "timer", "password": "geheim"})]
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda c: c.async_set_stage(0),
+        lambda c: c.async_set_stage(11),
+        lambda c: c.async_set_supply_stage(11),
+        lambda c: c.async_set_extract_stage(-1),
+        lambda c: c.async_set_antifreeze_output(7),
+        lambda c: c.async_set_antifreeze_output(55),
+        lambda c: c._send_command("testversion", "x"),
+        lambda c: c._send_command("updatecheck", "1"),
+        lambda c: c._send_command("template", "08"),
+        lambda c: c._send_command("button", "power"),
+        lambda c: c._send_command("decimal", "point"),
+    ],
+)
+async def test_invalid_commands_never_sent(
+    device: tuple[FakeDevice, str], session: aiohttp.ClientSession, call
+) -> None:
+    fake, host = device
+    with pytest.raises(ValueError):
+        await call(BayernluftClient(session, host))
+    assert fake.requests == []
+
+
+async def test_command_redirect_to_start_page_is_success(
+    device: tuple[FakeDevice, str], session: aiohttp.ClientSession
+) -> None:
+    fake, host = device
+    fake.command_status = 302
+    await BayernluftClient(session, host).async_set_power(True)
+
+
+async def test_command_redirect_to_login_is_auth_error(
+    device: tuple[FakeDevice, str], session: aiohttp.ClientSession
+) -> None:
+    fake, host = device
+    fake.command_status = 302
+    fake.command_location = "/login.html"
+    with pytest.raises(BayernluftAuthError):
+        await BayernluftClient(session, host).async_set_power(True)
+
+
+async def test_command_login_page_is_auth_error(
+    device: tuple[FakeDevice, str], session: aiohttp.ClientSession
+) -> None:
+    fake, host = device
+    fake.live_mode = "login"
+    with pytest.raises(BayernluftAuthError):
+        await BayernluftClient(session, host).async_set_power(True)
+
+
+async def test_command_http_error(
+    device: tuple[FakeDevice, str], session: aiohttp.ClientSession
+) -> None:
+    fake, host = device
+    fake.command_status = 500
+    with pytest.raises(BayernluftResponseError):
+        await BayernluftClient(session, host).async_set_power(False)

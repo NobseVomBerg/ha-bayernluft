@@ -1,14 +1,30 @@
 {
   "entity": {
     "sensor": {
-      "humidity_transport": { "default": "mdi:water-sync" },
-      "heat_recovery": { "default": "mdi:heat-wave" },
-      "fan_stage": { "default": "mdi:fan" },
-      "fan_stage_supply": { "default": "mdi:fan-chevron-down" },
-      "fan_stage_extract": { "default": "mdi:fan-chevron-up" },
-      "antifreeze_output": { "default": "mdi:snowflake-thermometer" },
-      "operating_mode": { "default": "mdi:cog-outline" },
-      "clock_offset": { "default": "mdi:clock-alert-outline" },
+      "humidity_transport": {
+        "default": "mdi:water-sync"
+      },
+      "heat_recovery": {
+        "default": "mdi:heat-wave"
+      },
+      "fan_stage": {
+        "default": "mdi:fan"
+      },
+      "fan_stage_supply": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "fan_stage_extract": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "antifreeze_output": {
+        "default": "mdi:snowflake-thermometer"
+      },
+      "operating_mode": {
+        "default": "mdi:cog-outline"
+      },
+      "clock_offset": {
+        "default": "mdi:clock-alert-outline"
+      },
       "connection": {
         "default": "mdi:lan-connect",
         "state": {
@@ -17,26 +33,85 @@
           "offline": "mdi:lan-disconnect"
         }
       },
-      "operating_hours": { "default": "mdi:timer-outline" },
-      "operating_hours_stage": { "default": "mdi:timer-outline" }
+      "operating_hours": {
+        "default": "mdi:timer-outline"
+      },
+      "operating_hours_stage": {
+        "default": "mdi:timer-outline"
+      }
     },
     "binary_sensor": {
-      "regulation": { "default": "mdi:fan-auto" },
+      "regulation": {
+        "default": "mdi:fan-auto"
+      },
       "frost_protection": {
         "default": "mdi:snowflake-off",
-        "state": { "on": "mdi:snowflake" }
+        "state": {
+          "on": "mdi:snowflake"
+        }
       },
-      "defrost": { "default": "mdi:snowflake-melt" },
+      "defrost": {
+        "default": "mdi:snowflake-melt"
+      },
       "stage_frozen": {
         "default": "mdi:lock-open-variant-outline",
-        "state": { "on": "mdi:lock-outline" }
+        "state": {
+          "on": "mdi:lock-outline"
+        }
       },
       "timer": {
         "default": "mdi:timer-off-outline",
-        "state": { "on": "mdi:timer-outline" }
+        "state": {
+          "on": "mdi:timer-outline"
+        }
       },
-      "cross_ventilation": { "default": "mdi:swap-horizontal" },
-      "landlord_mode": { "default": "mdi:account-key-outline" }
+      "cross_ventilation": {
+        "default": "mdi:swap-horizontal"
+      },
+      "landlord_mode": {
+        "default": "mdi:account-key-outline"
+      },
+      "frost_risk": {
+        "default": "mdi:snowflake",
+        "state": {
+          "on": "mdi:snowflake-alert"
+        }
+      }
+    },
+    "fan": {
+      "ventilation": {
+        "default": "mdi:hvac",
+        "state_attributes": {
+          "preset_mode": {
+            "default": "mdi:fan",
+            "state": {
+              "auto": "mdi:fan-auto"
+            }
+          }
+        }
+      }
+    },
+    "number": {
+      "supply_stage_manual": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "extract_stage_manual": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "antifreeze_output_manual": {
+        "default": "mdi:snowflake-thermometer"
+      }
+    },
+    "button": {
+      "timer": {
+        "default": "mdi:timer-plus-outline"
+      },
+      "release_automatic": {
+        "default": "mdi:fan-auto"
+      },
+      "sync_time": {
+        "default": "mdi:clock-check-outline"
+      }
     }
   }
 }

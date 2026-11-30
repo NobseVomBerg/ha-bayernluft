@@ -1,0 +1,103 @@
+# Plan: Home-Assistant-Integration „Bayernluft“ (`ha-bayernluft`)
+
+Stand: 30.11.2026 · Ziel-HA: 2026.11 (Marketplace eingebaut) · Domain: `bayernluft`
+
+## Entscheidungen
+
+| Thema | Entscheidung |
+|---|---|
+| Repo | `NobseVomBerg/ha-bayernluft`, **öffentlich** (Marketplace installiert nur aus öffentlichen Repos) |
+| Domain | `bayernluft` (im Marketplace-Katalog frei; `bayernluefter` gehört zu mampfes/ha_bayernluefter) |
+| Lizenz | MIT; Code selbst geschrieben, bestehende Integrationen nur als Anschauung (mampfes: MIT, ioBroker: MIT, nielstron: Apache-2.0) |
+| Datenweg | **WebSocket `/ws` von Anfang an** (Push, wie die Geräte-Startseite), HTTP-Abfrage `?export=live` als Rückfall |
+| Übersichtsseite | **eigenes Seitenleisten-Panel** (Web Component ohne Build-Schritt, DE/EN) |
+| Datenschutz im Repo | nur GitHub-Handle, keine Klarnamen, keine IPs/MACs/Gerätenamen/Adressen; Testdaten anonymisiert |
+
+## Architektur
+
+```
+custom_components/bayernluft/
+  api/            reiner Python-Client ohne HA-Import: Verbindung, Parser, Modelle, Fehler
+  __init__.py     Setup je Config-Entry, runtime_data, Panel- und WebSocket-API-Registrierung
+  coordinator.py  Live-Coordinator (WebSocket + Rückfall-Polling), langsamer Coordinator (Betriebsstunden)
+  config_flow.py  Einrichtung (Host, HTTPS, Passwort optional), Reconfigure, Reauth, Optionen
+  entity.py       Basisklasse (DeviceInfo, unique_id = MAC + Schlüssel, has_entity_name)
+  sensor.py binary_sensor.py fan.py number.py button.py update.py
+  diagnostics.py  Diagnose-Export mit Redaktion (MAC, IP, Gerätename)
+  services.py     Dienst bayernluft.import_logger
+  statistics.py   Import der SD-Logger-Daten in die Langzeitstatistik
+  frontend/       Panel (ES-Module, keine npm-Abhängigkeiten)
+  brand/icon.png  eigenes, neutrales Icon (kein Herstellerlogo)
+  strings.json, translations/de.json, translations/en.json, icons.json
+```
+
+- **Ein Config-Entry je Gerät**, `unique_id` = MAC (normalisiert) → keine Duplikate; IP-Wechsel über „Neu konfigurieren“.
+- **Client mit Allowlist**: nur bekannte Lese-Endpunkte + benannte Befehlsmethoden. Gefährliche Endpunkte (siehe `device-api.md`) sind nicht erreichbar.
+- **Varianten**: beim Einrichten Fähigkeiten erkennen (Feld vorhanden + plausibel; z. B. Feuchte dauerhaft 0 → keine Feuchte-Entitäten). Ergebnis im Entry gespeichert, in den Optionen neu erkennbar. Unbekannte Felder erscheinen in der Diagnose.
+- **Abhängigkeiten**: keine Python-Requirements (aiohttp kommt von HA).
+
+### Datenweg WebSocket (iot_class `local_push`)
+
+- `ws://<host>/ws` bzw. `wss://` bei HTTPS (selbst signiertes Zertifikat; Prüfung abschaltbar). Das Gerät schickt ~1×/s das komplette Live-JSON; der Client sendet nichts.
+- **Drosselung** gegen Recorder-Last: Zustandswechsel (Ein/Aus, Betriebsart, Stufen, Merker) sofort; Messwerte höchstens alle *n* Sekunden (Option, Vorgabe 30 s).
+- **Watchdog**: kein Frame seit 15 s → Neuaufbau mit Backoff (5 s … 5 min). Solange der WebSocket fehlt: `?export=live` alle 30 s. Mehrere Fehlschläge → Entitäten „nicht verfügbar“.
+- **Passwort**: Anmeldung per HTTP (Session-Cookie, 30 min Leerlauf-Timeout), Cookie für den WebSocket; alle 10 min `?export=live` als Keep-alive (so macht es auch die Geräteseite).
+- Zu prüfen: wie viele WebSocket-Clients das Gerät gleichzeitig verträgt (HA + offener Browser).
+
+## Entitäten (große Variante Comfort BV-WRG-C/FC)
+
+| Plattform | Entitäten |
+|---|---|
+| `fan` | Lüftung: Ein/Aus (= Geräteregelung), 10 Stufen, Preset „Automatik“ |
+| `sensor` | Temperatur Außenluft/Zuluft/Abluft · rel. Feuchte Zu-/Abluft · abs. Feuchte Zu-/Abluft (g/m³, ohne Geräteklasse) · WRG (%) · Feuchtetransport (g/24 h) · Motorstufe Zu-/Abluft · Frostschutz-Stellwert (0–50) · Betriebsart (enum) · Betriebsstunden gesamt (+ je Stufe, standardmäßig deaktiviert) · Wasser ausgelüftet (L, `total`) · Wärme zurückgewonnen (kWh, Schätzung, optional) · Diagnose: WLAN-Signal, Firmware, Abweichung Geräteuhr |
+| `binary_sensor` | Frostschutz aktiv · Abtaubetrieb · Stufe eingefroren · Timer aktiv · Querlüftung · Vermietermodus · Warnung „Frostschutz inaktiv (Gerät aus bei Frost)“ (abschaltbar) |
+| `number` | Zuluft-Stufe, Abluft-Stufe, Frostschutz-Stellwert – standardmäßig deaktiviert, wirken nur bei ausgeschaltetem Gerät |
+| `button` | Timer +1 h · Automatik freigeben |
+| `update` | optional (Opt-in): installierte vs. neueste Firmware laut Bayernluft-Changelist; Installation nur per Klick |
+
+Bewusst **nicht** angeboten: Vorlagen-Import, Parameter, Passwort, Datei-Browser, Neustart per HTTP.
+
+## Übersichtsseite (Panel)
+
+Sidebar-Eintrag „Bayernluft“, Web Component ohne Build-Schritt, Texte DE/EN nach HA-Sprache. Daten über die HA-WebSocket-API (`recorder/statistics_during_period`, eigene Befehle `bayernluft/...`), HA-eigene Karten über die Card-Helpers, eigene Diagramme als SVG.
+
+Ansichten: **Übersicht** (alle Geräte, Live-Schema) · **Verlauf** (Temperaturen, Feuchte, Stufen) · **Auswertung** (WRG über Außentemperatur, Wasser je Tag/Monat, Wärme, Stufenverteilung) · **Betriebsstunden** · **Logger** (SD-Import, CSV-Download) · **Gerät** (Firmware, Infos, Link zur Geräteoberfläche).
+
+Alle Auswertungen entstehen im Backend als Entitäten/Statistiken – sie sind damit auch in normalen Dashboards und Automationen nutzbar.
+
+## Auswertungen
+
+- **Langzeitstatistik**: alle Messwerte mit `state_class: measurement` (Stundenmittel/-min/-max dauerhaft).
+- **WRG**: Gerätewert; „N/A“ → unbekannt. Panel: WRG über Außentemperatur und Stufe.
+- **Feuchtetransport**: negativ = ausgelüftetes Wasser; Integration zu „Wasser ausgelüftet“ (L, `total`) → Tages-/Monatssummen.
+- **Wärme (Schätzung)**: Volumenstrom je Stufe aus Feuchtetransport ÷ Feuchtedifferenz zurückgerechnet, Wärme = ρ · c<sub>p</sub> · V̇ · (T<sub>Zuluft</sub> − T<sub>Außenluft</sub>) → kWh. Abschaltbar. Achtung: bei aktivem Winter-Frostschutz ist `Temp_Fresh` Mischluft.
+- **Betriebsstunden**: `stunden.html`, gesamt und je Stufe.
+- **SD-Logger**: sobald eine microSD-Karte im Gerät ist → CSV über `logdata` in die Langzeitstatistik (externe Statistiken), Dienst + nächtlicher Abgleich.
+
+## Teststrategie
+
+- **Fixtures** aus echten Antworten, anonymisiert; synthetische Varianten (ohne Feuchtefühler, WRG „N/A“, Frost, Timer, fehlende Felder, Login-Seite, WS32-Altformat best effort).
+- **Lokal (Windows, Python 3.13)**: Parser-/Client-Tests ohne HA.
+- **GitHub Actions (Linux)**: HA-Tests mit `pytest-homeassistant-custom-component` (gepinnt) – Config-Flow inkl. Fehler/Duplikat/Reauth/Reconfigure, Entitäten je Variante (Snapshots), Befehle gegen Mocks, WebSocket-Abbruch/Rückfall, Diagnose; dazu ruff, hassfest, `hacs/action` (alle Versionen gepinnt).
+- **Am Gerät**: lesende Tests jederzeit; jeder Steuerbefehl einzeln, tagsüber, nur nach ausdrücklichem OK, mit Kontrolle danach.
+- **In HA**: Installation über Marketplace „Add from link“, Neustart nur nach OK, 24–48 h Beobachtung (Log, Stabilität, WebSocket-Verbindungen).
+
+## Schritte
+
+0. Grundgerüst: Ordner, git, Lizenz, `hacs.json`, Plan, Geräte-API-Doku.
+1. API-Client (lesend) inkl. WebSocket, Parser, Fixtures, Tests; Live-Lesetest.
+2. Integrations-Basis: Config-Flow, Coordinator (WebSocket + Rückfall), Sensoren/Binärsensoren, Diagnose, DE/EN, CI.
+3. GitHub-Repo anlegen, Release v0.1.0-beta (nur lesend), Installation in HA (mit OK), Beobachtung.
+4. Steuerung (fan/number/button) gegen Mocks, dann Befehlstest am Gerät mit OK.
+5. Auswertungs-Entitäten (Betriebsstunden, Wasser, Wärme, Uhrabweichung, Frost-Warnung, Update opt-in).
+6. Panel.
+7. SD-Logger-Import (sobald SD-Karte im Gerät).
+8. Optional: MQTT-Modus.
+9. v1.0; optional Antrag auf Aufnahme in den Katalog (hacs/default).
+
+## Offene Punkte
+
+- Laufende Stufe: steht nicht im Live-JSON (nur Motorstufen); MQTT liefert `speed`. Herleitung klären.
+- `?speed=auto` (WSCR-Oberfläche) vs. `?speed=0` (alte Doku: Automatik; MQTT: 0 = Lüfter aus) → am Gerät prüfen.
+- Login-Ablauf bei gesetztem Benutzer-Passwort (Formular, Cookie-Name) → mit Testpasswort prüfen.
+- CSV-Spaltenformat des Loggers → erst mit SD-Karte sichtbar.

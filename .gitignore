@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Lokale Rohdaten vom echten Gerät (nie einchecken – nur anonymisierte Fixtures unter tests/fixtures)
+local/
+*.raw.json
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Claude Code lokale Einstellungen
+.claude/settings.local.json

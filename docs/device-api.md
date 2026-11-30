@@ -1,0 +1,74 @@
+# Lokale Schnittstelle des BAYERNLÜFTERs (Firmware WSCR)
+
+Erkundet am 30.11.2026 an einem Comfort BV-WRG-C/FC, Platine Rev 2.1, Firmware WSCR264602 – **nur lesend**.
+Befehle sind aus Herstellerunterlagen und bestehenden Integrationen übernommen und am Gerät noch **nicht** geprüft.
+Platzhalter: `<host>` = IP oder `<MAC>.local`, `<MAC>` = 12 Hex-Zeichen ohne Trenner.
+
+## Live-Daten
+
+| Weg | Inhalt |
+|---|---|
+| `GET /index.html?export=live` | JSON (Content-Type `text/plain`), Vorlage `export_live.txt` im Gerät |
+| `WebSocket /ws` | dasselbe JSON etwa 1×/s als Text-Frame; der Client sendet nichts. Die Geräte-Startseite (`live.js`) nutzt diesen Weg |
+| `GET /index.html?export=1` | YAML-ähnlich (`Schlüssel: Wert`), Vorlage `export.txt`, beginnt mit Kommentarzeilen |
+| `?export=iobroker` / `?export=xml` / `?export=mini` | weitere Vorlagen; `iobroker` enthält zusätzlich `lastTemplate`, `lastTemplateEdited` |
+
+Alle Vorlagen sind Dateien im Gerät und können vom Nutzer geändert werden. Unveränderte Vorlagen ersetzt ein Firmware-Update.
+
+### Felder (`export=live`)
+
+| Feld | Bedeutung | Format / Einheit |
+|---|---|---|
+| `Date`, `Time` | Geräteuhr (Lokalzeit) | `TT.MM.JJJJ`, `HH:MM:SS` |
+| `DeviceName`, `MAC`, `LocalIP`, `RSSI` | Gerätename, MAC ohne Trenner, IP, WLAN-Pegel | –, –, –, dBm |
+| `FW_MainController`, `FW_WiFi` | Platinen-Revision, WLAN-Firmware | z. B. `Rev2.1`, `WSCR264602` |
+| `SystemMode` | Betriebsart | z. B. `Behaglichkeitsmode`, `Kellermode`, `Zeitgesteuert` |
+| `SystemOn` | Geräteregelung ein | `0`/`1` |
+| `Speed_In`, `Speed_Out` | Motorstufe Zuluft / Abluft | `00`–`10` |
+| `Speed_AntiFreeze` | Frostschutzausgang (roher Stellwert) | `00`–`50` |
+| `Temp_In` / `Temp_Out` / `Temp_Fresh` | Zuluft (ins Haus) / Abluft (aus dem Haus) / Außenluft (bei aktivem Winter-Frostschutz: Mischluft) | °C, Dezimalkomma |
+| `rel_Humidity_In`, `rel_Humidity_Out` | rel. Feuchte Zu-/Abluft | %, Dezimalkomma |
+| `abs_Humidity_In`, `abs_Humidity_Out` | abs. Feuchte Zu-/Abluft | g/m³, Dezimalkomma |
+| `Efficiency` | Wirkungsgrad der Wärmerückgewinnung | %, `N/A` bei < 2 K Temperaturdifferenz |
+| `Humidity_Transport` | Feuchtetransport, **negativ = ausgelüftetes Wasser** | g/24 h |
+| `FrostschutzAktiv`, `AbtauMode`, `SpeedFrozen`, `TimerActiv`, `QuerlueftungAktiv`, `VermieterMode` | Zustandsmerker | `0`/`1` |
+
+Fehlende Fühler melden `0`. Die laufende Stufe steht nicht im JSON (nur die Motorstufen); `live.js` würde `Stufe`/`SollStufe` auswerten, wenn vorhanden.
+
+Plausibilitätsprüfung: WRG = (T<sub>Zuluft</sub> − T<sub>Außen</sub>) / (T<sub>Abluft</sub> − T<sub>Außen</sub>), z. B. (13,0 − 3,5) / (15,8 − 3,5) = 77,2 %.
+
+## Weitere Lese-Endpunkte
+
+| Endpunkt | Inhalt |
+|---|---|
+| `GET /stunden.html` | Betriebsstunden je Stufe 1–10 (Stunden + angefangene Minuten) und gesamt, nur als HTML |
+| `GET /logdata?n=<Anzahl>&ab=<von>&bis=<bis>` | Logger-Daten: Kopfzeilen `#von=`, `#bis=`, `#iv=` (Intervall in min), Datenzeilen `;`-getrennt; ohne Karte `#fehler=keine Daten` |
+| `GET /browser.html?list=1&fs=sd&dir=%2Flog` | Dateiliste als JSON (`card`, `total`, `used`, `items[{n,s,d}]`); `fs=spiffs` für den internen Speicher |
+| `GET /browser.html?fs=sd&dir=%2Flog&download=<Datei>` | Datei herunterladen (Jahresdatei des Loggers) |
+| `GET /diagramm.html` | Diagrammseite des Geräts; zeigt Logger-Zustand (an/aus, Intervall, SD-Karte erkannt) |
+
+## Befehle (HTTP-GET auf `/index.html?…`) – noch ungeprüft
+
+| Parameter | Wirkung laut Unterlagen |
+|---|---|
+| `power=on` / `power=off` | Geräteregelung ein/aus. **Aus setzt die Stufe auf 0 und schaltet den Frostschutz ab.** |
+| `button=power` | Ein/Aus umschalten |
+| `button=timer` | Maximum-Timer, jeder Aufruf +1 h (bis 7 Tage) |
+| `speed=1…10` | Stufe setzen (friert im eingeschalteten Zustand die Automatik ein) |
+| `speed=auto` | Automatik freigeben (so nutzt es die WSCR-Oberfläche); alte Doku: `speed=0` |
+| `speedIn=0…10`, `speedOut=0…10`, `speedFrM=0…50` | Zuluft / Abluft / Frostschutzausgang einzeln – nur bei ausgeschaltetem Gerät wirksam |
+| `TimeSync=1` | Uhrzeit mit Atomzeit abgleichen (Internet nötig) |
+| `updatecheck=1` | nach Firmware suchen und ggf. sofort installieren |
+
+## Nie aufrufen
+
+`?testversion=…` (spielt Firmware ein), `?template=…` (Vorlagen-Import mit Neustart), `?decimal=…` (ändert das Zahlenformat global), `?SetDate=`/`?SetTime=`, `?changepwd=1`, `?logout=1`, Datei-Browser mit `delete`, `rename`, `move`, `mkdir`, `save`, `format`, Konfigurationsseiten mit POST (`ipconfig.html`, `lcconfig.html`, `mqttconfig.html`).
+
+## Anmeldung
+
+Optionales Benutzer-Passwort. Die Oberfläche arbeitet mit einem Session-Cookie (30 min Leerlauf-Timeout); ohne gültige Session liefert das Gerät die Login-Seite statt der Aktion. `live.js` hält die Session mit `?export=live` alle 10 min am Leben. Das Mini-Dashboard nutzt `?export=mini&password=…`. Login-Formular und Cookie-Name sind noch zu prüfen. Option „HTTP deaktivieren“ → nur noch HTTPS (selbst signiert).
+
+## MQTT (Gerät, optional)
+
+Dokumentiert in [MQTT-Topics.pdf](https://www.bayernluft.de/de/download/MQTT-Topics.pdf) („verbindlich, Topic-Namen werden nicht umbenannt“):
+Basis `bayernluft/<MAC>` (änderbar); `…/status` (online/offline, LWT, retained), `…/state` (JSON, enthält zusätzlich `speed` = laufende Stufe, `deviceTime`, `template`), Einzel-Topics `system/…`, `fan/…`, `temp/…`, `humidity/…`, `eff/…`, `info/…`; Befehle `cmd/power`, `cmd/fan`, `cmd/fan/in|out|frost`, `cmd/timer`, `cmd/auto`, `cmd/reboot`, `cmd/template` (nie retained senden). Das Gerät bringt eine eigene Home-Assistant-Discovery mit (`bayernluft_<mac>`) – bei gleichzeitiger Nutzung dieser Integration abschalten, sonst doppelte Entitäten.

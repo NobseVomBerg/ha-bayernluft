@@ -1,0 +1,5 @@
+{
+  "name": "Bayernluft",
+  "homeassistant": "2026.11.0",
+  "country": ["DE", "AT", "CH"]
+}

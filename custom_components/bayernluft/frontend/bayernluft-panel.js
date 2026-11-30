@@ -804,7 +804,7 @@ class BayernluftPanel extends HTMLElement {
     }
     const width = 560;
     const height = 280;
-    const pad = { left: 44, right: 12, top: 10, bottom: 32 };
+    const pad = { left: 50, right: 22, top: 10, bottom: 32 };
     const xs = points.map((p) => p.x);
     let xMin = Math.floor(Math.min(...xs) / 5) * 5;
     let xMax = Math.ceil(Math.max(...xs) / 5) * 5;
@@ -816,13 +816,11 @@ class BayernluftPanel extends HTMLElement {
     const svg = this._svg(width, height, title);
     for (let y = 0; y <= 100; y += 25) {
       this._line(svg, pad.left, sy(y), width - pad.right, sy(y), "grid");
-      this._text(svg, pad.left - 6, sy(y) + 4, `${y}`, "end");
+      this._text(svg, pad.left - 6, sy(y) + 4, `${y} ${yUnit}`, "end");
     }
     for (let x = xMin; x <= xMax; x += 5) {
-      this._text(svg, sx(x), height - pad.bottom + 18, `${x}`, "middle");
+      this._text(svg, sx(x), height - pad.bottom + 18, `${x} ${xUnit}`, "middle");
     }
-    this._text(svg, width - pad.right, height - 4, xUnit, "end");
-    this._text(svg, pad.left - 6, pad.top + 2, yUnit, "end");
     const color = this._colors.blue;
     const circles = [];
     for (const p of points) {
@@ -883,14 +881,18 @@ class BayernluftPanel extends HTMLElement {
     const width = 560;
     const height = 240;
     const pad = { left: 48, right: 8, top: 10, bottom: 28 };
-    const max = Math.max(10, ...present.map((v) => Math.abs(v.value)));
-    const step = this._niceStep(max);
-    const top = Math.ceil(max / step) * step;
-    const sy = (v) => pad.top + ((top - v) / (2 * top)) * (height - pad.top - pad.bottom);
+    // Scale over the range actually used; zero always included.
+    const maxPos = Math.max(0, ...present.map((v) => v.value));
+    const minNeg = Math.min(0, ...present.map((v) => v.value));
+    const step = this._niceStep(Math.max(10, maxPos - minNeg));
+    let top = Math.ceil(maxPos / step) * step;
+    const bottom = Math.floor(minNeg / step) * step;
+    if (top === bottom) top = bottom + step;
+    const sy = (v) => pad.top + ((top - v) / (top - bottom)) * (height - pad.top - pad.bottom);
     const band = (width - pad.left - pad.right) / 24;
     const barWidth = Math.min(16, band - 4);
     const svg = this._svg(width, height, title);
-    for (let v = -top; v <= top; v += step) {
+    for (let v = bottom; v <= top + step / 1000; v += step) {
       this._line(svg, pad.left, sy(v), width - pad.right, sy(v), v === 0 ? "axis" : "grid");
       this._text(svg, pad.left - 6, sy(v) + 4, this._num(v, 0), "end");
     }

@@ -87,8 +87,8 @@ Alle Auswertungen entstehen im Backend als Entitäten/Statistiken – sie sind d
 
 0. ✅ Grundgerüst: Ordner, git, Lizenz, `hacs.json`, Plan, Geräte-API-Doku.
 1. ✅ API-Client (lesend) inkl. WebSocket, Parser, Fixtures, Tests; Live-Lesetest (30.11.2026).
-2. Integrations-Basis: Config-Flow, Coordinator (WebSocket + Rückfall), Sensoren/Binärsensoren, Diagnose, DE/EN, CI. *(Code fertig 30.11.2026; HA-Tests laufen erst in GitHub Actions)*
-3. GitHub-Repo anlegen, Release v0.1.0-beta (nur lesend), Installation in HA (mit OK), Beobachtung.
+2. ✅ Integrations-Basis: Config-Flow, Coordinator (WebSocket + Rückfall), Sensoren/Binärsensoren, Diagnose, DE/EN, CI (30.11.2026; HA-Tests, hassfest und Marketplace-Prüfung grün).
+3. ✅ GitHub-Repo angelegt (öffentlich, 30.11.2026). Offen: Release v0.1.0-beta (nur lesend), Installation in HA (mit OK), Beobachtung.
 4. Steuerung (fan/number/button) gegen Mocks, dann Befehlstest am Gerät mit OK.
 5. Auswertungs-Entitäten (Betriebsstunden, Wasser, Wärme, Uhrabweichung, Frost-Warnung, Update opt-in).
 6. Panel.

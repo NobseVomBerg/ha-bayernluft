@@ -29,7 +29,20 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 - Temperaturen, Feuchte, Feuchtetransport, Wärmerückgewinnung, Lüfterstufen, Betriebsart, Betriebsstunden, Zustandsmerker
 - Messwerte höchstens alle 30 s an Home Assistant (einstellbar), Zustandswechsel sofort
 - Diagnose-Download ohne MAC, IP und Gerätenamen
-- Geplant: Steuerung, Auswertungen, Seitenleisten-Panel, Import des SD-Loggers – siehe [docs/PLAN.md](docs/PLAN.md)
+- Steuerung: Ein/Aus, Stufe, Automatik, Timer; Zu-/Abluft und Frostschutz-Lüfter einzeln (standardmäßig aus, nur bei ausgeschalteter Geräteregelung)
+- Auswertungen: Wasser ausgelüftet (L), gelernter Volumenstrom, zurückgewonnene Wärme (Schätzung), optional Firmware-Anzeige
+- **Seitenleisten-Panel „Bayernluft“** mit Übersicht, Verlauf, Auswertung, Betriebsstunden und Geräteinfos (in den Optionen abschaltbar)
+- **Dashboard-Karte** für jedes Dashboard – wird automatisch geladen, im Karten-Editor unter „Bayernluft“:
+
+  ```yaml
+  type: custom:bayernluft-card
+  hours: 24          # Zeitraum der Temperaturgrafik: 6, 12, 24 oder 48
+  show_graph: true
+  show_humidity: true
+  # device: <Eintrags-ID>   # optional, sonst das erste Gerät
+  ```
+
+- Geplant: Import des SD-Loggers – siehe [docs/PLAN.md](docs/PLAN.md)
 
 ### Gut zu wissen
 
@@ -57,7 +70,11 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 - Temperatures, humidity, moisture transport, heat recovery, fan stages, operating mode, operating hours, state flags
 - Measured values reach Home Assistant at most every 30 s (configurable), changes of state at once
 - Diagnostics download without MAC, IP and device name
-- Planned: control, analytics, sidebar panel, import of the SD logger – see [docs/PLAN.md](docs/PLAN.md) (German)
+- Control: on/off, stage, automatic, timer; supply/extract and frost protection fan individually (disabled by default, only while the unit control is off)
+- Analytics: water removed (L), learned air flow, recovered heat (estimate), optional firmware display
+- **Sidebar panel "Bayernluft"** with overview, history, analysis, operating hours and device info (can be switched off in the options)
+- **Dashboard card** for any dashboard – loaded automatically, in the card picker as "Bayernluft" (`type: custom:bayernluft-card`, options as above)
+- Planned: import of the SD logger – see [docs/PLAN.md](docs/PLAN.md) (German)
 
 ## Hinweis / Disclaimer
 

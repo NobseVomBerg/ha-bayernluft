@@ -2,11 +2,20 @@
 
 [![Validate](https://github.com/NobseVomBerg/ha-bayernluft/actions/workflows/validate.yml/badge.svg)](https://github.com/NobseVomBerg/ha-bayernluft/actions/workflows/validate.yml)
 [![Tests](https://github.com/NobseVomBerg/ha-bayernluft/actions/workflows/tests.yml/badge.svg)](https://github.com/NobseVomBerg/ha-bayernluft/actions/workflows/tests.yml)
+[![Release](https://img.shields.io/github/v/release/NobseVomBerg/ha-bayernluft?include_prereleases&sort=semver)](https://github.com/NobseVomBerg/ha-bayernluft/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-> **Status: in Entwicklung / under development** – noch kein Release / no release yet.
+> **Status: Beta** – v1.0 nach einer Woche Alltagsbetrieb / v1.0 after a week of everyday use.
 
 Custom Integration für BAYERNLÜFTER-Lüftungsgeräte mit WLAN – lokal, ohne Cloud.
 Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no cloud.
+
+<p>
+  <img src="docs/images/card-de.png" alt="Dashboard-Karte (hell, Deutsch) / dashboard card (light, German)" width="340">
+  <img src="docs/images/panel-analysis-en.png" alt="Panel: Auswertung (dunkel, Englisch) / panel: analysis (dark, English)" width="360">
+  <img src="docs/images/panel-hours-de.png" alt="Panel: Betriebsstunden (hell, Deutsch) / panel: operating hours (light, German)" width="280">
+</p>
+<sub>Dashboard-Karte, Panel-Auswertung, Betriebsstunden – Abbildungen mit Testdaten / dashboard card, panel analysis, operating hours – screenshots with test data.</sub>
 
 ## Deutsch
 
@@ -16,7 +25,7 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 - BAYERNLÜFTER mit WLAN-Platine Rev 2.x und Firmware **WSCR** (getestet mit WSCR264602 an einem Comfort BV-WRG-C/FC)
 - Home Assistant erreicht das Gerät per HTTP (Port 80) oder HTTPS (Port 443)
 
-### Installation (ab dem ersten Release)
+### Installation
 
 1. **Einstellungen → Marketplace → Add from link**: `https://github.com/NobseVomBerg/ha-bayernluft`, Kategorie *Integration*.
 2. Home Assistant neu starten.
@@ -57,7 +66,7 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 - BAYERNLÜFTER with Wi-Fi board rev 2.x and firmware **WSCR** (tested with WSCR264602 on a Comfort BV-WRG-C/FC)
 - Home Assistant can reach the unit via HTTP (port 80) or HTTPS (port 443)
 
-### Installation (from the first release on)
+### Installation
 
 1. **Settings → Marketplace → Add from link**: `https://github.com/NobseVomBerg/ha-bayernluft`, category *Integration*.
 2. Restart Home Assistant.

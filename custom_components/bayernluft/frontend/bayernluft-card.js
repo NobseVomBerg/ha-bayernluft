@@ -134,10 +134,18 @@ class BayernluftCard extends HTMLElement {
 
   connectedCallback() {
     this._timer = setInterval(() => this._loadSeries(true), 300000);
+    this._resize = new ResizeObserver(() => {
+      const box = this.shadowRoot.querySelector(".chart");
+      if (box && this._series && Math.abs((box.clientWidth || 0) - (this._chartWidth || 0)) > 4) {
+        this._renderChart();
+      }
+    });
+    this._resize.observe(this);
   }
 
   disconnectedCallback() {
     clearInterval(this._timer);
+    this._resize?.disconnect();
   }
 
   get _t() {
@@ -329,8 +337,11 @@ class BayernluftCard extends HTMLElement {
       box.innerHTML = `<div class="muted small pad-s">${cardEsc(this._series ? t.noData : t.loading)}</div>`;
       return;
     }
-    const width = 600;
-    const height = 150;
+    // Real pixel width, fixed height: text stays crisp and the chart does not
+    // grow taller in wide columns. A ResizeObserver redraws on width changes.
+    const width = Math.max(240, Math.round(box.clientWidth || 480));
+    const height = 140;
+    this._chartWidth = width;
     const pad = { left: 34, right: 8, top: 8, bottom: 20 };
     const end = Date.now();
     const begin = end - this._config.hours * 3600000;
@@ -344,6 +355,8 @@ class BayernluftCard extends HTMLElement {
     const sy = (v) => pad.top + ((max - v) / (max - min)) * (height - pad.top - pad.bottom);
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.setAttribute("width", width);
+    svg.setAttribute("height", height);
     svg.setAttribute("role", "img");
     svg.setAttribute("aria-label", `${t.outdoor}, ${t.supply}, ${t.extract} °C`);
     const add = (name, attrs, text) => {
@@ -357,7 +370,8 @@ class BayernluftCard extends HTMLElement {
       add("line", { x1: pad.left, x2: width - pad.right, y1: sy(v), y2: sy(v), class: "grid" });
       add("text", { x: pad.left - 5, y: sy(v) + 3.5, "text-anchor": "end" }, `${v}°`);
     }
-    const tickHours = this._config.hours <= 12 ? 3 : this._config.hours <= 24 ? 6 : 12;
+    const tickHours =
+      this._config.hours <= 12 ? 3 : this._config.hours <= 24 ? (width < 360 ? 12 : 6) : width < 360 ? 24 : 12;
     const first = new Date(begin);
     first.setMinutes(0, 0, 0);
     first.setHours(Math.ceil(first.getHours() / tickHours) * tickHours);
@@ -509,7 +523,7 @@ const CARD_STYLE = `
   .humidity b { font-weight: 500; }
   .graph { margin-top: 8px; }
   .chart { position: relative; }
-  .chart svg { width: 100%; height: auto; display: block; }
+  .chart svg { display: block; max-width: 100%; }
   .chart text { font-size: 10px; fill: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
   .chart line.grid { stroke: var(--divider-color); stroke-width: 1; }
   .chart line.cross { stroke: var(--secondary-text-color); stroke-width: 1; opacity: 0.6; }

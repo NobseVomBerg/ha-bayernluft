@@ -45,11 +45,14 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 
   ```yaml
   type: custom:bayernluft-card
-  hours: 24          # Zeitraum der Temperaturgrafik: 6, 12, 24 oder 48
+  hours: 24            # Zeitraum der Temperaturgrafik: 6, 12, 24 oder 48
   show_graph: true
   show_humidity: true
+  show_controls: true  # Bedienzeile: Ein/Aus, Stufe A/1–10, Timer +1 h
   # device: <Eintrags-ID>   # optional, sonst das erste Gerät
   ```
+
+  Im Karten-Editor steht sie unter **„Karte hinzufügen“ → Reiter „Nach Karte“** (Suche „Bayernluft“). Bedienung: **A** gibt die Automatik frei, **1–10** stellt eine feste Stufe für Zu- und Abluft ein, **Ein/Aus** schaltet die Geräteregelung (Ausschalten mit zweitem Tippen, weil dabei auch der Frostschutz ausgeht), **+1 h** startet bzw. verlängert den Timer. Die Betriebsart (Behaglichkeits-, Keller-, zeitgesteuerter Modus) wird am Gerät eingestellt und nur angezeigt.
 
 - Geplant: Import des SD-Loggers – siehe [docs/PLAN.md](docs/PLAN.md)
 
@@ -82,7 +85,7 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 - Control: on/off, stage, automatic, timer; supply/extract and frost protection fan individually (disabled by default, only while the unit control is off)
 - Analytics: water removed (L), learned air flow, recovered heat (estimate), optional firmware display
 - **Sidebar panel "Bayernluft"** with overview, history, analysis, operating hours and device info (can be switched off in the options)
-- **Dashboard card** for any dashboard – loaded automatically, in the card picker as "Bayernluft" (`type: custom:bayernluft-card`, options as above)
+- **Dashboard card** for any dashboard – loaded automatically, in the card picker under **Add card → "By card"** as "Bayernluft" (`type: custom:bayernluft-card`, options as above). Controls: **A** releases the automatic, **1–10** sets a fixed stage for supply and extract, **on/off** switches the unit control (switching off needs a second tap, since it also stops the frost protection), **+1 h** starts or extends the timer. The operating mode (comfort, basement, timed) is set on the unit and only shown.
 - Planned: import of the SD logger – see [docs/PLAN.md](docs/PLAN.md) (German)
 
 ## Hinweis / Disclaimer

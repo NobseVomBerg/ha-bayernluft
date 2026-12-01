@@ -6,15 +6,18 @@
  *   hours: 24                   # time span of the temperature chart (6, 12, 24, 48)
  *   show_graph: true
  *   show_humidity: true
+ *   show_controls: true         # on/off, stage A/1-10, timer +1 h
  *
  * Loaded automatically by the integration (no resource to add). No build step,
  * no external libraries; texts follow the user's profile language (de/en).
+ * The controls only call the integration's own entities (fan, timer button),
+ * so the integration's checks and error messages apply.
  */
 
 const CARD_TEXT = {
   de: {
     name: "Bayernluft",
-    description: "Kompakte Übersicht eines BAYERNLÜFTERs: Stufen, Modus, WRG, Feuchte, Temperaturverlauf.",
+    description: "Kompakte Übersicht und Bedienung eines BAYERNLÜFTERs: Stufe, Automatik, Timer, WRG, Feuchte, Temperaturverlauf.",
     supply: "Zuluft",
     extract: "Abluft",
     outdoor: "Außenluft",
@@ -32,11 +35,23 @@ const CARD_TEXT = {
     deviceLabel: "Gerät",
     graphLabel: "Temperaturgrafik zeigen",
     humidityLabel: "Feuchte zeigen",
+    controlsLabel: "Bedienung zeigen (Ein/Aus, Stufe, Timer)",
     firstDevice: "erstes Gerät",
+    stages: "Lüfterstufe",
+    autoTitle: "Automatik: das Gerät wählt die Stufe selbst",
+    stageTitle: "Stufe {n} fest einstellen (Zu- und Abluft, Automatik pausiert)",
+    powerOn: "Geräteregelung einschalten",
+    powerOff: "Geräteregelung ausschalten (Lüfter und Frostschutz aus)",
+    confirmOff: "Aus?",
+    confirmOffTitle: "Nochmal tippen zum Ausschalten",
+    timer: "+1 h",
+    timerTitle: "Timer +1 Stunde (läuft mit der am Gerät eingestellten Timer-Stufe)",
+    timerActive: "Timer läuft – tippen verlängert um 1 Stunde",
+    failed: "Befehl fehlgeschlagen",
   },
   en: {
     name: "Bayernluft",
-    description: "Compact overview of a BAYERNLÜFTER: stages, mode, heat recovery, humidity, temperature history.",
+    description: "Compact overview and control of a BAYERNLÜFTER: stage, automatic, timer, heat recovery, humidity, temperature history.",
     supply: "Supply",
     extract: "Extract",
     outdoor: "Outdoor",
@@ -54,7 +69,19 @@ const CARD_TEXT = {
     deviceLabel: "Unit",
     graphLabel: "Show temperature chart",
     humidityLabel: "Show humidity",
+    controlsLabel: "Show controls (on/off, stage, timer)",
     firstDevice: "first unit",
+    stages: "Fan stage",
+    autoTitle: "Automatic: the unit chooses the stage itself",
+    stageTitle: "Set stage {n} (supply and extract, pauses the automatic)",
+    powerOn: "Switch the unit control on",
+    powerOff: "Switch the unit control off (fans and frost protection off)",
+    confirmOff: "Off?",
+    confirmOffTitle: "Tap again to switch off",
+    timer: "+1 h",
+    timerTitle: "Timer +1 hour (runs at the timer stage set on the unit)",
+    timerActive: "Timer running – tap to add 1 hour",
+    failed: "Command failed",
   },
 };
 
@@ -92,7 +119,7 @@ class BayernluftCard extends HTMLElement {
   }
 
   static getStubConfig() {
-    return { hours: 24, show_graph: true, show_humidity: true };
+    return { hours: 24, show_graph: true, show_humidity: true, show_controls: true };
   }
 
   constructor() {
@@ -109,6 +136,7 @@ class BayernluftCard extends HTMLElement {
       hours: [6, 12, 24, 48].includes(hours) ? hours : 24,
       show_graph: config.show_graph !== false,
       show_humidity: config.show_humidity !== false,
+      show_controls: config.show_controls !== false,
       device: config.device || null,
     };
     this._series = null;
@@ -124,12 +152,19 @@ class BayernluftCard extends HTMLElement {
   }
 
   getCardSize() {
-    return this._config?.show_graph === false ? 2 : 5;
+    const controls = this._config?.show_controls === false ? 0 : 1;
+    return (this._config?.show_graph === false ? 2 : 5) + controls;
   }
 
   getGridOptions() {
     const graph = this._config?.show_graph !== false;
-    return { columns: 12, rows: graph ? 5 : 2, min_columns: 6, min_rows: graph ? 4 : 2 };
+    const controls = this._config?.show_controls === false ? 0 : 1;
+    return {
+      columns: 12,
+      rows: (graph ? 5 : 2) + controls,
+      min_columns: 6,
+      min_rows: (graph ? 4 : 2) + controls,
+    };
   }
 
   connectedCallback() {
@@ -146,6 +181,9 @@ class BayernluftCard extends HTMLElement {
   disconnectedCallback() {
     clearInterval(this._timer);
     this._resize?.disconnect();
+    clearTimeout(this._armTimer);
+    clearTimeout(this._busyTimer);
+    clearTimeout(this._errorTimer);
   }
 
   get _t() {
@@ -214,6 +252,7 @@ class BayernluftCard extends HTMLElement {
           <div class="fig"><ha-icon icon="mdi:fan-chevron-up"></ha-icon><div><div class="lbl">${cardEsc(t.extract)}</div><div class="val" data-k="out"></div></div></div>
           <div class="fig"><ha-icon icon="mdi:heat-wave"></ha-icon><div><div class="lbl">${cardEsc(t.heatRecovery)}</div><div class="val" data-k="eff"></div></div></div>
         </div>
+        ${this._controlsHtml()}
         ${
           hum
             ? `<div class="row humidity"><span class="lbl">${cardEsc(t.humidity)}</span>
@@ -227,8 +266,144 @@ class BayernluftCard extends HTMLElement {
       const id = this._entity("ventilation", "fan");
       if (id) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: id }, bubbles: true, composed: true }));
     });
+    this.shadowRoot.querySelector(".controls")?.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-a]");
+      if (button && !button.disabled) this._control(button);
+    });
     this._built = true;
     this._update();
+  }
+
+  _controlsHtml() {
+    if (!this._config.show_controls || !this._entity("ventilation", "fan")) return "";
+    const t = this._t;
+    const stages = Array.from(
+      { length: 10 },
+      (_, i) =>
+        `<button type="button" class="seg" data-a="stage" data-n="${i + 1}" title="${cardEsc(t.stageTitle.replace("{n}", i + 1))}">${i + 1}</button>`,
+    ).join("");
+    const timer = this._entity("timer", "button")
+      ? `<button type="button" class="ctl timer" data-a="timer"><ha-icon icon="mdi:timer-plus-outline"></ha-icon><span>${cardEsc(t.timer)}</span></button>`
+      : "";
+    return `
+      <div class="controls">
+        <button type="button" class="ctl power" data-a="power"><ha-icon icon="mdi:power"></ha-icon><span class="arm-text"></span></button>
+        <div class="stages" role="group" aria-label="${cardEsc(t.stages)}">
+          <button type="button" class="seg auto" data-a="auto" title="${cardEsc(t.autoTitle)}">A</button>${stages}
+        </div>
+        ${timer}
+      </div>
+      <div class="err" hidden></div>`;
+  }
+
+  // State of the controls as one string: a change ends the "busy" marker.
+  _controlSignature() {
+    const fan = this._state("ventilation", "fan");
+    const timer = this._state("timer", "binary_sensor");
+    return [fan?.state, fan?.attributes?.percentage, fan?.attributes?.preset_mode, timer?.state].join("|");
+  }
+
+  _control(button) {
+    const t = this._t;
+    const action = button.dataset.a;
+    const fanId = this._entity("ventilation", "fan");
+    const fanOn = this._state("ventilation", "fan")?.state === "on";
+    let call;
+    if (action === "power") {
+      if (!fanOn) call = ["fan", "turn_on", { entity_id: fanId }];
+      else if (this._armed) call = ["fan", "turn_off", { entity_id: fanId }];
+      else {
+        // Switching off also stops the frost protection: ask with a second tap.
+        this._armed = true;
+        clearTimeout(this._armTimer);
+        this._armTimer = setTimeout(() => {
+          this._armed = false;
+          this._updateControls();
+        }, 4000);
+        this._updateControls();
+        return;
+      }
+    } else if (action === "auto") call = ["fan", "set_preset_mode", { entity_id: fanId, preset_mode: "auto" }];
+    else if (action === "stage")
+      call = ["fan", "set_percentage", { entity_id: fanId, percentage: Number(button.dataset.n) * 10 }];
+    else if (action === "timer") call = ["button", "press", { entity_id: this._entity("timer", "button") }];
+    if (!call) return;
+    this._armed = false;
+    clearTimeout(this._armTimer);
+    this._busy = button;
+    this._busySignature = this._controlSignature();
+    clearTimeout(this._busyTimer);
+    this._busyTimer = setTimeout(() => this._clearBusy(), 10000);
+    this._showError("");
+    this._updateControls();
+    this._hass.callService(...call).then(
+      () => {
+        // The integration has sent the command and asked for fresh data; a
+        // command that changes nothing visible (same stage, timer +1 h) ends here.
+        clearTimeout(this._busyTimer);
+        this._busyTimer = setTimeout(() => this._clearBusy(), 2500);
+      },
+      (err) => {
+        this._clearBusy();
+        this._showError(`${t.failed}: ${err?.message || err}`);
+      },
+    );
+  }
+
+  _clearBusy() {
+    clearTimeout(this._busyTimer);
+    this._busy = null;
+    this._updateControls();
+  }
+
+  _showError(message) {
+    const box = this.shadowRoot.querySelector(".err");
+    if (!box) return;
+    box.textContent = message;
+    box.hidden = !message;
+    clearTimeout(this._errorTimer);
+    if (message) this._errorTimer = setTimeout(() => this._showError(""), 8000);
+  }
+
+  _updateControls() {
+    const root = this.shadowRoot.querySelector(".controls");
+    if (!root) return;
+    const t = this._t;
+    if (this._busy && this._controlSignature() !== this._busySignature) {
+      clearTimeout(this._busyTimer);
+      this._busy = null;
+    }
+    const fan = this._state("ventilation", "fan");
+    const available = Boolean(fan) && fan.state !== "unavailable" && fan.state !== "unknown";
+    const on = fan?.state === "on";
+    const auto = on && fan?.attributes?.preset_mode === "auto";
+    const percentage = Number(fan?.attributes?.percentage);
+    const stage = on && Number.isFinite(percentage) ? Math.round(percentage / 10) : 0;
+    const timerOn = this._state("timer", "binary_sensor")?.state === "on";
+    for (const button of root.querySelectorAll("button[data-a]")) {
+      const action = button.dataset.a;
+      let active = false;
+      let current = false;
+      if (action === "power") {
+        active = on;
+        button.classList.toggle("arm", Boolean(this._armed && on));
+        button.querySelector(".arm-text").textContent = this._armed && on ? t.confirmOff : "";
+        button.title = this._armed && on ? t.confirmOffTitle : on ? t.powerOff : t.powerOn;
+      } else if (action === "auto") active = auto;
+      else if (action === "stage") {
+        const n = Number(button.dataset.n);
+        active = on && !auto && n === stage;
+        current = auto && n === stage;
+      } else if (action === "timer") {
+        active = timerOn;
+        button.title = timerOn ? t.timerActive : t.timerTitle;
+      }
+      button.classList.toggle("on", active);
+      button.classList.toggle("cur", current);
+      button.classList.toggle("busy", button === this._busy);
+      if (action !== "timer") button.setAttribute("aria-pressed", String(active));
+      button.disabled = !available || Boolean(this._busy);
+    }
   }
 
   _update() {
@@ -270,6 +445,7 @@ class BayernluftCard extends HTMLElement {
         : null;
       autoBox.setAttribute("role", clickable ? "button" : "group");
     }
+    this._updateControls();
     this._renderLegend();
   }
 
@@ -483,6 +659,7 @@ class BayernluftCardEditor extends HTMLElement {
         </label>
         <label class="check"><input type="checkbox" name="show_graph" ${this._config.show_graph !== false ? "checked" : ""}>${cardEsc(t.graphLabel)}</label>
         <label class="check"><input type="checkbox" name="show_humidity" ${this._config.show_humidity !== false ? "checked" : ""}>${cardEsc(t.humidityLabel)}</label>
+        <label class="check"><input type="checkbox" name="show_controls" ${this._config.show_controls !== false ? "checked" : ""}>${cardEsc(t.controlsLabel)}</label>
       </div>`;
     this.querySelectorAll("select, input").forEach((el) =>
       el.addEventListener("change", () => {
@@ -519,6 +696,34 @@ const CARD_STYLE = `
   .fig ha-icon { color: var(--state-icon-color, var(--secondary-text-color)); --mdc-icon-size: 22px; }
   .lbl { font-size: 12px; color: var(--secondary-text-color); }
   .val { font-size: 18px; font-weight: 500; color: var(--primary-text-color); }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+  .controls button { font: inherit; font-size: 13px; color: var(--primary-text-color); border: 0; cursor: pointer;
+                     -webkit-tap-highlight-color: transparent; }
+  .controls button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
+  .controls button:disabled { cursor: default; opacity: 0.45; }
+  .controls button.busy:disabled { opacity: 1; animation: bl-pulse 0.9s ease-in-out infinite; }
+  @keyframes bl-pulse { 50% { opacity: 0.4; } }
+  .ctl { height: 32px; min-width: 36px; padding: 0 8px; border-radius: 8px; display: inline-flex; align-items: center;
+         justify-content: center; gap: 4px; background: var(--secondary-background-color); white-space: nowrap; }
+  .ctl ha-icon { --mdc-icon-size: 18px; }
+  .ctl.on { background: var(--primary-color); color: var(--text-primary-color, #fff); }
+  .ctl.arm { background: var(--error-color, #db4437); color: #fff; }
+  .stages { display: flex; flex: 1 1 230px; min-width: 0; border-radius: 8px; overflow: hidden;
+            background: var(--secondary-background-color); }
+  .seg { flex: 1 1 0; min-width: 19px; height: 32px; padding: 0; background: transparent; font-variant-numeric: tabular-nums; }
+  .seg + .seg { box-shadow: inset 1px 0 0 var(--divider-color); }
+  .seg.auto { flex-grow: 1.3; font-weight: 600; }
+  .seg:not(:disabled):hover { background: var(--divider-color); }
+  .seg.on, .seg.on:not(:disabled):hover { background: var(--primary-color); color: var(--text-primary-color, #fff); box-shadow: none; }
+  .seg.cur { box-shadow: inset 1px 0 0 var(--divider-color), inset 0 -3px 0 var(--primary-color); font-weight: 600; }
+  /* Narrow card: on/off and timer share the first line, the stages get the second. */
+  ha-card { container-type: inline-size; }
+  @container (max-width: 350px) {
+    .stages { order: 3; flex-basis: 100%; }
+    .timer { margin-left: auto; }
+  }
+  .err { margin-top: 4px; font-size: 12px; color: var(--error-color, #db4437); }
+  .err[hidden] { display: none; }
   .humidity { margin-top: 6px; font-size: 13px; color: var(--primary-text-color); }
   .humidity b { font-weight: 500; }
   .graph { margin-top: 8px; }

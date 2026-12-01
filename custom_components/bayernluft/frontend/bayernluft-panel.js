@@ -26,6 +26,7 @@ const TEXT = {
     ventilation: "Lüftung",
     stage: "Stufe",
     off: "Aus",
+    split: "Getrennt",
     automatic: "Automatik",
     fixed: "fixiert",
     removing: "entfeuchtet",
@@ -123,6 +124,7 @@ const TEXT = {
     ventilation: "Ventilation",
     stage: "Stage",
     off: "Off",
+    split: "Separate",
     automatic: "Automatic",
     fixed: "fixed",
     removing: "drying",
@@ -499,7 +501,14 @@ class BayernluftPanel extends HTMLElement {
     const t = this._t;
     const fan = this._state(device, "ventilation", "fan");
     const stage = this._state(device, "fan_stage")?.state;
-    if (fan && fan.state === "off") return t.off;
+    if (fan && fan.state === "off") {
+      // control off while fans run: supply and extract set apart
+      const supply = Number(this._state(device, "fan_stage_supply")?.state);
+      const extract = Number(this._state(device, "fan_stage_extract")?.state);
+      if (supply > 0 || extract > 0)
+        return `${t.split} · ${t.supply} ${this._num(supply, 0)} / ${t.extract} ${this._num(extract, 0)}`;
+      return t.off;
+    }
     const mode = fan?.attributes?.preset_mode === "auto" ? t.automatic : this._isOn(device, "stage_frozen") ? t.fixed : "";
     return `${t.stage} ${stage ?? "–"}${mode ? ` · ${mode}` : ""}`;
   }
@@ -538,7 +547,18 @@ class BayernluftPanel extends HTMLElement {
 
       const controls = section.querySelector(".controls");
       const fanId = this._entity(device, "ventilation", "fan");
-      if (fanId && window.loadCardHelpers) {
+      if (fanId && customElements.get("bayernluft-card")) {
+        // The dashboard card brings all controls: on/off, automatic, stage, timer,
+        // supply/extract apart, with the same guards and confirmations.
+        const card = document.createElement("bayernluft-card");
+        card.setConfig({ device: device.entry_id, show_graph: false, show_humidity: false, show_name: false });
+        card.hass = this._hass;
+        this._cards.push(card);
+        const wrap = document.createElement("div");
+        wrap.className = "wide";
+        wrap.append(card);
+        controls.append(wrap);
+      } else if (fanId && window.loadCardHelpers) {
         const card = await this._cardEl({
           type: "tile",
           entity: fanId,
@@ -554,7 +574,7 @@ class BayernluftPanel extends HTMLElement {
       }
       const buttons = document.createElement("div");
       buttons.className = "card buttons";
-      for (const [key, label, confirmText] of [
+      for (const [key, label, confirmText] of customElements.get("bayernluft-card") ? [] : [
         ["timer", t.timer, t.timerConfirm],
         ["release_automatic", t.releaseAuto, null],
       ]) {

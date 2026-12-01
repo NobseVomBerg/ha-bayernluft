@@ -7,6 +7,7 @@
  *   show_graph: true
  *   show_humidity: true
  *   show_controls: true         # on/off, stage A/1-10, timer +1 h, supply/extract -/+
+ *   show_name: true             # the sidebar panel hides it (it has its own heading)
  *
  * Loaded automatically by the integration (no resource to add). No build step,
  * no external libraries; texts follow the user's profile language (de/en).
@@ -146,6 +147,7 @@ class BayernluftCard extends HTMLElement {
       hours: [6, 12, 24, 48].includes(hours) ? hours : 24,
       show_graph: config.show_graph !== false,
       show_humidity: config.show_humidity !== false,
+      show_name: config.show_name !== false,
       show_controls: config.show_controls !== false,
       device: config.device || null,
     };
@@ -254,7 +256,7 @@ class BayernluftCard extends HTMLElement {
       <style>${CARD_STYLE}</style>
       <ha-card>
         <div class="head">
-          <button class="name" type="button">${cardEsc(this._device.name)}</button>
+          ${this._config.show_name ? `<button class="name" type="button">${cardEsc(this._device.name)}</button>` : "<span></span>"}
           <span class="right"><span class="mode" data-k="mode"></span><span class="status"><span data-k="automode-label"></span><span class="go" data-k="automode"></span></span></span>
         </div>
         <div class="row">
@@ -273,7 +275,7 @@ class BayernluftCard extends HTMLElement {
         }
         ${this._config.show_graph ? `<div class="graph"><div class="chart"></div><div class="legend"></div></div>` : ""}
       </ha-card>`;
-    this.shadowRoot.querySelector(".name").addEventListener("click", () => {
+    this.shadowRoot.querySelector(".name")?.addEventListener("click", () => {
       const id = this._entity("ventilation", "fan");
       if (id) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: id }, bubbles: true, composed: true }));
     });

@@ -11,9 +11,9 @@ Custom Integration für BAYERNLÜFTER-Lüftungsgeräte mit WLAN – lokal, ohne 
 Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no cloud.
 
 <p>
-  <img src="docs/images/card-de.png" alt="Dashboard-Karte (hell, Deutsch) / dashboard card (light, German)" width="340">
-  <img src="docs/images/panel-analysis-en.png" alt="Panel: Auswertung (dunkel, Englisch) / panel: analysis (dark, English)" width="360">
-  <img src="docs/images/panel-hours-de.png" alt="Panel: Betriebsstunden (hell, Deutsch) / panel: operating hours (light, German)" width="280">
+  <img src="docs/images/card-de.png" alt="Dashboard-Karte (hell, Deutsch) / dashboard card (light, German)" width="270">
+  <img src="docs/images/panel-analysis-en.png" alt="Panel: Auswertung (dunkel, Englisch) / panel: analysis (dark, English)" width="300">
+  <img src="docs/images/panel-hours-de.png" alt="Panel: Betriebsstunden (hell, Deutsch) / panel: operating hours (light, German)" width="210">
 </p>
 <sub>Dashboard-Karte, Panel-Auswertung, Betriebsstunden – Abbildungen mit Testdaten / dashboard card, panel analysis, operating hours – screenshots with test data.</sub>
 

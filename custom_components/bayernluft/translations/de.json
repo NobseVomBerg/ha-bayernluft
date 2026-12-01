@@ -59,14 +59,16 @@
           "measurement_interval": "Intervall für Messwerte",
           "poll_interval": "Abfrageintervall",
           "redetect": "Sensoren neu erkennen",
-          "firmware_check": "Neue Firmware anzeigen"
+          "firmware_check": "Neue Firmware anzeigen",
+          "show_panel": "Seitenleisten-Panel anzeigen"
         },
         "data_description": {
           "use_websocket": "Das Gerät schickt seine Werte sekündlich. Aus: Werte werden nur per HTTP abgefragt.",
           "measurement_interval": "Messwerte werden höchstens so oft weitergegeben; Zustandswechsel sofort.",
           "poll_interval": "Gilt, solange der WebSocket nicht verfügbar ist, oder immer, wenn er ausgeschaltet ist.",
           "redetect": "Prüft erneut, welche Sensoren das Gerät hat (z. B. nach Nachrüsten von Feuchtefühlern), und lädt die Integration neu.",
-          "firmware_check": "Liest alle 12 Stunden die Firmware-Änderungsliste von bayernluft.de (Internetzugriff von Home Assistant). Installiert wird nichts: Updates spielt das Gerät selbst ein."
+          "firmware_check": "Liest alle 12 Stunden die Firmware-Änderungsliste von bayernluft.de (Internetzugriff von Home Assistant). Installiert wird nichts: Updates spielt das Gerät selbst ein.",
+          "show_panel": "Die Seite „Bayernluft“ in der Seitenleiste. Die Dashboard-Karte „Bayernluft“ gibt es immer."
         }
       }
     },

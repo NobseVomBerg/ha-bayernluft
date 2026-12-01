@@ -1,0 +1,535 @@
+/*
+ * Bayernluft dashboard card: a compact overview of one unit for any dashboard.
+ *
+ *   type: custom:bayernluft-card
+ *   device: <config entry id>   # optional, default: the first unit
+ *   hours: 24                   # time span of the temperature chart (6, 12, 24, 48)
+ *   show_graph: true
+ *   show_humidity: true
+ *
+ * Loaded automatically by the integration (no resource to add). No build step,
+ * no external libraries; texts follow the user's profile language (de/en).
+ */
+
+const CARD_TEXT = {
+  de: {
+    name: "Bayernluft",
+    description: "Kompakte Übersicht eines BAYERNLÜFTERs: Stufen, Modus, WRG, Feuchte, Temperaturverlauf.",
+    supply: "Zuluft",
+    extract: "Abluft",
+    outdoor: "Außenluft",
+    heatRecovery: "WRG",
+    automatic: "Automatik",
+    manual: "Manuell",
+    off: "Aus",
+    toAutomatic: "zur Automatik",
+    stageShort: "Stufe",
+    humidity: "rel. Feuchte",
+    noDevice: "Kein BAYERNLÜFTER gefunden.",
+    loading: "Lade …",
+    noData: "Noch keine Verlaufsdaten.",
+    hoursLabel: "Zeitraum der Grafik",
+    deviceLabel: "Gerät",
+    graphLabel: "Temperaturgrafik zeigen",
+    humidityLabel: "Feuchte zeigen",
+    firstDevice: "erstes Gerät",
+  },
+  en: {
+    name: "Bayernluft",
+    description: "Compact overview of a BAYERNLÜFTER: stages, mode, heat recovery, humidity, temperature history.",
+    supply: "Supply",
+    extract: "Extract",
+    outdoor: "Outdoor",
+    heatRecovery: "Heat recovery",
+    automatic: "Automatic",
+    manual: "Manual",
+    off: "Off",
+    toAutomatic: "back to automatic",
+    stageShort: "Stage",
+    humidity: "rel. humidity",
+    noDevice: "No BAYERNLÜFTER found.",
+    loading: "Loading …",
+    noData: "No history yet.",
+    hoursLabel: "Chart time span",
+    deviceLabel: "Unit",
+    graphLabel: "Show temperature chart",
+    humidityLabel: "Show humidity",
+    firstDevice: "first unit",
+  },
+};
+
+// Reference palette, categorical slots 1-3 (validated all-pairs), light / dark.
+const CARD_COLORS = {
+  light: { outdoor: "#2a78d6", supply: "#1baf7a", extract: "#eb6834" },
+  dark: { outdoor: "#3987e5", supply: "#199e70", extract: "#d95926" },
+};
+
+const cardEsc = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function cardText(hass) {
+  const language = (hass?.locale?.language || hass?.language || "en").toLowerCase();
+  return language.startsWith("de") ? CARD_TEXT.de : CARD_TEXT.en;
+}
+
+// One request for all cards on a page.
+let devicesPromise = null;
+let devicesFetched = 0;
+function loadDevices(hass) {
+  if (!devicesPromise || Date.now() - devicesFetched > 60000) {
+    devicesFetched = Date.now();
+    devicesPromise = hass.callWS({ type: "bayernluft/devices" }).then((r) => r.devices || []);
+    devicesPromise.catch(() => (devicesPromise = null));
+  }
+  return devicesPromise;
+}
+
+class BayernluftCard extends HTMLElement {
+  static getConfigElement() {
+    return document.createElement("bayernluft-card-editor");
+  }
+
+  static getStubConfig() {
+    return { hours: 24, show_graph: true, show_humidity: true };
+  }
+
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._device = null;
+    this._series = null;
+    this._seriesFetched = 0;
+  }
+
+  setConfig(config) {
+    const hours = Number(config.hours ?? 24);
+    this._config = {
+      hours: [6, 12, 24, 48].includes(hours) ? hours : 24,
+      show_graph: config.show_graph !== false,
+      show_humidity: config.show_humidity !== false,
+      device: config.device || null,
+    };
+    this._series = null;
+    this._built = false;
+    if (this._hass) this._start();
+  }
+
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    if (first) this._start();
+    else this._update();
+  }
+
+  getCardSize() {
+    return this._config?.show_graph === false ? 2 : 5;
+  }
+
+  getGridOptions() {
+    const graph = this._config?.show_graph !== false;
+    return { columns: 12, rows: graph ? 5 : 2, min_columns: 6, min_rows: graph ? 4 : 2 };
+  }
+
+  connectedCallback() {
+    this._timer = setInterval(() => this._loadSeries(true), 300000);
+  }
+
+  disconnectedCallback() {
+    clearInterval(this._timer);
+  }
+
+  get _t() {
+    return cardText(this._hass);
+  }
+
+  get _locale() {
+    return this._hass?.locale?.language || this._hass?.language || "en";
+  }
+
+  get _colors() {
+    return this._hass?.themes?.darkMode ? CARD_COLORS.dark : CARD_COLORS.light;
+  }
+
+  _entity(key, domain = "sensor") {
+    const info = this._device?.entities?.[`${domain}.${key}`];
+    return info && !info.disabled ? info.entity_id : null;
+  }
+
+  _state(key, domain = "sensor") {
+    const id = this._entity(key, domain);
+    return id ? this._hass.states[id] : undefined;
+  }
+
+  _num(value, digits) {
+    const number = Number(value);
+    if (value === null || value === undefined || value === "" || Number.isNaN(number)) return "–";
+    return number.toLocaleString(this._locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  }
+
+  _value(key, digits, withUnit = true) {
+    const state = this._state(key);
+    if (!state || state.state === "unknown" || state.state === "unavailable") return "–";
+    const unit = withUnit ? state.attributes.unit_of_measurement : "";
+    return `${this._num(state.state, digits)}${unit ? ` ${unit}` : ""}`;
+  }
+
+  async _start() {
+    if (!this._config || !this._hass) return;
+    try {
+      const devices = await loadDevices(this._hass);
+      this._device = devices.find((d) => d.entry_id === this._config.device) || devices[0] || null;
+    } catch (_err) {
+      this._device = null;
+    }
+    this._build();
+    this._loadSeries(false);
+  }
+
+  _build() {
+    const t = this._t;
+    if (!this._device) {
+      this.shadowRoot.innerHTML = `<style>${CARD_STYLE}</style><ha-card><div class="pad muted">${cardEsc(t.noDevice)}</div></ha-card>`;
+      return;
+    }
+    const hum = this._config.show_humidity && this._device.capabilities?.humidity;
+    this.shadowRoot.innerHTML = `
+      <style>${CARD_STYLE}</style>
+      <ha-card>
+        <div class="head">
+          <button class="name" type="button">${cardEsc(this._device.name)}</button>
+          <span class="mode" data-k="mode"></span>
+        </div>
+        <div class="row">
+          <div class="fig"><ha-icon icon="mdi:fan-chevron-down"></ha-icon><div><div class="lbl">${cardEsc(t.supply)}</div><div class="val" data-k="in"></div></div></div>
+          <div class="fig"><ha-icon icon="mdi:fan-chevron-up"></ha-icon><div><div class="lbl">${cardEsc(t.extract)}</div><div class="val" data-k="out"></div></div></div>
+          <div class="fig"><ha-icon icon="mdi:heat-wave"></ha-icon><div><div class="lbl">${cardEsc(t.heatRecovery)}</div><div class="val" data-k="eff"></div></div></div>
+          <div class="fig auto"><div><div class="lbl" data-k="automode-label"></div><div class="val small" data-k="automode"></div></div></div>
+        </div>
+        ${
+          hum
+            ? `<div class="row humidity"><span class="lbl">${cardEsc(t.humidity)}</span>
+                <span>${cardEsc(t.supply)} <b data-k="rh-in"></b></span>
+                <span>${cardEsc(t.extract)} <b data-k="rh-out"></b></span></div>`
+            : ""
+        }
+        ${this._config.show_graph ? `<div class="graph"><div class="chart"></div><div class="legend"></div></div>` : ""}
+      </ha-card>`;
+    this.shadowRoot.querySelector(".name").addEventListener("click", () => {
+      const id = this._entity("ventilation", "fan");
+      if (id) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: id }, bubbles: true, composed: true }));
+    });
+    this._built = true;
+    this._update();
+  }
+
+  _update() {
+    if (!this._built || !this._device) return;
+    const t = this._t;
+    const set = (key, value) => {
+      const el = this.shadowRoot.querySelector(`[data-k="${key}"]`);
+      if (el && el.textContent !== value) el.textContent = value;
+    };
+    const fan = this._state("ventilation", "fan");
+    const frozen = this._state("stage_frozen", "binary_sensor")?.state === "on";
+    const stageIn = this._value("fan_stage_supply", 0, false);
+    const stageOut = this._value("fan_stage_extract", 0, false);
+    set("in", `${t.stageShort} ${stageIn}`);
+    set("out", `${t.stageShort} ${stageOut}`);
+    set("eff", this._value("heat_recovery", 1));
+    set("mode", this._state("operating_mode")?.state ?? "");
+    set("rh-in", this._value("humidity_supply", 1));
+    set("rh-out", this._value("humidity_extract", 1));
+
+    const autoBox = this.shadowRoot.querySelector(".fig.auto");
+    let label;
+    let detail = "";
+    if (fan?.state === "off") label = t.off;
+    else if (frozen || fan?.attributes?.preset_mode !== "auto") {
+      label = t.manual;
+      detail = this._entity("release_automatic", "button") ? `→ ${t.toAutomatic}` : "";
+    } else label = t.automatic;
+    set("automode-label", label);
+    set("automode", detail);
+    const clickable = Boolean(detail);
+    if (autoBox && autoBox.classList.contains("clickable") !== clickable) {
+      autoBox.classList.toggle("clickable", clickable);
+      autoBox.onclick = clickable
+        ? () =>
+            this._hass.callService("button", "press", {
+              entity_id: this._entity("release_automatic", "button"),
+            })
+        : null;
+      autoBox.setAttribute("role", clickable ? "button" : "group");
+    }
+    this._renderLegend();
+  }
+
+  async _loadSeries(force) {
+    if (!this._config?.show_graph || !this._device || !this._hass) return;
+    if (!force && this._series && Date.now() - this._seriesFetched < 300000) {
+      this._renderChart();
+      return;
+    }
+    const ids = {
+      outdoor: this._entity("temperature_outdoor"),
+      supply: this._entity("temperature_supply"),
+      extract: this._entity("temperature_extract"),
+    };
+    const start = new Date(Date.now() - this._config.hours * 3600000);
+    try {
+      const result = await this._hass.callWS({
+        type: "recorder/statistics_during_period",
+        start_time: start.toISOString(),
+        statistic_ids: Object.values(ids).filter(Boolean),
+        period: "5minute",
+        types: ["mean"],
+      });
+      this._series = Object.fromEntries(
+        Object.entries(ids).map(([key, id]) => [
+          key,
+          (result[id] || [])
+            .map((r) => ({ t: typeof r.start === "number" ? r.start : Date.parse(r.start), v: Number(r.mean) }))
+            .filter((p) => Number.isFinite(p.v)),
+        ]),
+      );
+    } catch (_err) {
+      this._series = { outdoor: [], supply: [], extract: [] };
+    }
+    this._seriesFetched = Date.now();
+    this._renderChart();
+  }
+
+  _renderLegend() {
+    const legend = this.shadowRoot.querySelector(".legend");
+    if (!legend) return;
+    const t = this._t;
+    const c = this._colors;
+    const html = [
+      ["outdoor", t.outdoor, "temperature_outdoor"],
+      ["supply", t.supply, "temperature_supply"],
+      ["extract", t.extract, "temperature_extract"],
+    ]
+      .map(
+        ([key, label, entity]) =>
+          `<span><i style="background:${c[key]}"></i>${cardEsc(label)} <b>${cardEsc(this._value(entity, 1))}</b></span>`,
+      )
+      .join("");
+    if (legend.innerHTML !== html) legend.innerHTML = html;
+  }
+
+  _renderChart() {
+    const box = this.shadowRoot.querySelector(".chart");
+    if (!box) return;
+    const t = this._t;
+    const series = this._series || {};
+    const all = ["outdoor", "supply", "extract"].flatMap((k) => series[k] || []);
+    if (!all.length) {
+      box.innerHTML = `<div class="muted small pad-s">${cardEsc(this._series ? t.noData : t.loading)}</div>`;
+      return;
+    }
+    const width = 600;
+    const height = 150;
+    const pad = { left: 34, right: 8, top: 8, bottom: 20 };
+    const end = Date.now();
+    const begin = end - this._config.hours * 3600000;
+    let min = Math.min(...all.map((p) => p.v));
+    let max = Math.max(...all.map((p) => p.v));
+    const step = max - min > 20 ? 10 : 5;
+    min = Math.floor(min / step) * step;
+    max = Math.ceil(max / step) * step;
+    if (min === max) max = min + step;
+    const sx = (time) => pad.left + ((time - begin) / (end - begin)) * (width - pad.left - pad.right);
+    const sy = (v) => pad.top + ((max - v) / (max - min)) * (height - pad.top - pad.bottom);
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", `${t.outdoor}, ${t.supply}, ${t.extract} °C`);
+    const add = (name, attrs, text) => {
+      const el = document.createElementNS(SVG_NS, name);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      if (text !== undefined) el.textContent = text;
+      svg.append(el);
+      return el;
+    };
+    for (let v = min; v <= max; v += step) {
+      add("line", { x1: pad.left, x2: width - pad.right, y1: sy(v), y2: sy(v), class: "grid" });
+      add("text", { x: pad.left - 5, y: sy(v) + 3.5, "text-anchor": "end" }, `${v}°`);
+    }
+    const tickHours = this._config.hours <= 12 ? 3 : this._config.hours <= 24 ? 6 : 12;
+    const first = new Date(begin);
+    first.setMinutes(0, 0, 0);
+    first.setHours(Math.ceil(first.getHours() / tickHours) * tickHours);
+    for (let time = first.getTime(); time <= end; time += tickHours * 3600000) {
+      const d = new Date(time);
+      add("text", { x: sx(time), y: height - 5, "text-anchor": "middle" }, `${String(d.getHours()).padStart(2, "0")}:00`);
+    }
+    const colors = this._colors;
+    for (const key of ["outdoor", "extract", "supply"]) {
+      const points = (series[key] || []).filter((p) => p.t >= begin);
+      if (points.length < 2) continue;
+      // Break the line at gaps longer than 15 minutes instead of bridging them.
+      let d = "";
+      points.forEach((p, i) => {
+        const gap = i > 0 && p.t - points[i - 1].t > 900000;
+        d += `${i === 0 || gap ? "M" : "L"}${sx(p.t).toFixed(1)},${sy(p.v).toFixed(1)}`;
+      });
+      add("path", { d, fill: "none", stroke: colors[key], "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" });
+    }
+    const cross = add("line", { x1: 0, x2: 0, y1: pad.top, y2: height - pad.bottom, class: "cross", visibility: "hidden" });
+    box.innerHTML = "";
+    box.append(svg);
+    const tip = document.createElement("div");
+    tip.className = "tip";
+    tip.hidden = true;
+    box.append(tip);
+    const labels = { outdoor: t.outdoor, supply: t.supply, extract: t.extract };
+    svg.addEventListener("mousemove", (event) => {
+      const rect = svg.getBoundingClientRect();
+      const x = ((event.clientX - rect.left) / rect.width) * width;
+      const time = begin + ((x - pad.left) / (width - pad.left - pad.right)) * (end - begin);
+      if (time < begin || time > end) {
+        tip.hidden = true;
+        cross.setAttribute("visibility", "hidden");
+        return;
+      }
+      const rows = [];
+      for (const key of ["outdoor", "supply", "extract"]) {
+        const points = series[key] || [];
+        let best = null;
+        for (const p of points) if (!best || Math.abs(p.t - time) < Math.abs(best.t - time)) best = p;
+        if (best && Math.abs(best.t - time) < 900000)
+          rows.push(`<span><i style="background:${colors[key]}"></i>${cardEsc(labels[key])} ${this._num(best.v, 1)} °C</span>`);
+      }
+      if (!rows.length) {
+        tip.hidden = true;
+        return;
+      }
+      const when = new Date(time).toLocaleTimeString(this._locale, { hour: "2-digit", minute: "2-digit" });
+      tip.innerHTML = `<b>${cardEsc(when)}</b>${rows.join("")}`;
+      tip.hidden = false;
+      const left = event.clientX - rect.left;
+      tip.style.left = `${left > rect.width / 2 ? left - tip.offsetWidth - 12 : left + 12}px`;
+      tip.style.top = "4px";
+      cross.setAttribute("x1", x);
+      cross.setAttribute("x2", x);
+      cross.setAttribute("visibility", "visible");
+    });
+    svg.addEventListener("mouseleave", () => {
+      tip.hidden = true;
+      cross.setAttribute("visibility", "hidden");
+    });
+  }
+}
+
+class BayernluftCardEditor extends HTMLElement {
+  setConfig(config) {
+    this._config = { ...config };
+    this._render();
+  }
+
+  set hass(hass) {
+    const first = !this._hass;
+    this._hass = hass;
+    if (first) {
+      loadDevices(hass)
+        .then((devices) => {
+          this._devices = devices;
+          this._render();
+        })
+        .catch(() => {});
+    }
+  }
+
+  _render() {
+    if (!this._config) return;
+    const t = cardText(this._hass);
+    const devices = this._devices || [];
+    const hours = Number(this._config.hours ?? 24);
+    this.innerHTML = `
+      <style>
+        .bl-editor { display: grid; gap: 12px; padding: 4px 0; }
+        .bl-editor label { display: grid; gap: 4px; font-size: 14px; }
+        .bl-editor label.check { display: flex; align-items: center; gap: 8px; }
+        .bl-editor select { font: inherit; padding: 6px; border-radius: 6px; }
+      </style>
+      <div class="bl-editor">
+        <label>${cardEsc(t.deviceLabel)}
+          <select name="device">
+            <option value="">${cardEsc(t.firstDevice)}</option>
+            ${devices
+              .map((d) => `<option value="${cardEsc(d.entry_id)}" ${d.entry_id === this._config.device ? "selected" : ""}>${cardEsc(d.name)}</option>`)
+              .join("")}
+          </select>
+        </label>
+        <label>${cardEsc(t.hoursLabel)}
+          <select name="hours">${[6, 12, 24, 48]
+            .map((h) => `<option value="${h}" ${h === hours ? "selected" : ""}>${h} h</option>`)
+            .join("")}</select>
+        </label>
+        <label class="check"><input type="checkbox" name="show_graph" ${this._config.show_graph !== false ? "checked" : ""}>${cardEsc(t.graphLabel)}</label>
+        <label class="check"><input type="checkbox" name="show_humidity" ${this._config.show_humidity !== false ? "checked" : ""}>${cardEsc(t.humidityLabel)}</label>
+      </div>`;
+    this.querySelectorAll("select, input").forEach((el) =>
+      el.addEventListener("change", () => {
+        const config = { ...this._config };
+        if (el.name === "device") {
+          if (el.value) config.device = el.value;
+          else delete config.device;
+        } else if (el.name === "hours") config.hours = Number(el.value);
+        else config[el.name] = el.checked;
+        this._config = config;
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
+      }),
+    );
+  }
+}
+
+const CARD_STYLE = `
+  ha-card { padding: 12px 14px 10px; }
+  .pad { padding: 4px 0; }
+  .pad-s { padding: 24px 0; text-align: center; }
+  .muted { color: var(--secondary-text-color); }
+  .small { font-size: 12px; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .name { all: unset; cursor: pointer; font-size: 16px; font-weight: 500; color: var(--primary-text-color); }
+  .name:focus-visible { outline: 2px solid var(--primary-color); border-radius: 4px; }
+  .mode { font-size: 13px; color: var(--secondary-text-color); text-align: right; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+  .fig { display: flex; align-items: center; gap: 8px; min-width: 92px; }
+  .fig ha-icon { color: var(--state-icon-color, var(--secondary-text-color)); --mdc-icon-size: 22px; }
+  .fig.auto { margin-left: auto; padding: 4px 10px; border-radius: 10px; background: var(--secondary-background-color); }
+  .fig.auto.clickable { cursor: pointer; outline: 1px solid var(--primary-color); }
+  .lbl { font-size: 12px; color: var(--secondary-text-color); }
+  .val { font-size: 18px; font-weight: 500; color: var(--primary-text-color); }
+  .val.small { font-size: 12px; font-weight: 400; color: var(--primary-color); }
+  .val:empty { display: none; }
+  .humidity { margin-top: 6px; font-size: 13px; color: var(--primary-text-color); }
+  .humidity b { font-weight: 500; }
+  .graph { margin-top: 8px; }
+  .chart { position: relative; }
+  .chart svg { width: 100%; height: auto; display: block; }
+  .chart text { font-size: 10px; fill: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
+  .chart line.grid { stroke: var(--divider-color); stroke-width: 1; }
+  .chart line.cross { stroke: var(--secondary-text-color); stroke-width: 1; opacity: 0.6; }
+  .tip { position: absolute; pointer-events: none; display: grid; gap: 2px; background: var(--card-background-color);
+         color: var(--primary-text-color); border: 1px solid var(--divider-color); border-radius: 6px; padding: 6px 8px;
+         font-size: 12px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.15); z-index: 2; }
+  .tip i, .legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--secondary-text-color); margin-top: 4px; }
+  .legend b { color: var(--primary-text-color); font-weight: 500; }
+`;
+
+if (!customElements.get("bayernluft-card")) {
+  customElements.define("bayernluft-card", BayernluftCard);
+  customElements.define("bayernluft-card-editor", BayernluftCardEditor);
+  window.customCards = window.customCards || [];
+  window.customCards.push({
+    type: "bayernluft-card",
+    name: "Bayernluft",
+    description: cardText(document.querySelector("home-assistant")?.hass).description,
+    preview: true,
+    documentationURL: "https://github.com/NobseVomBerg/ha-bayernluft",
+  });
+}

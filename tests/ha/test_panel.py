@@ -10,9 +10,10 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
+from custom_components.bayernluft.const import CONF_SHOW_PANEL, DOMAIN
 from custom_components.bayernluft.panel import PANEL_URL
 
-from .conftest import FakeFeed
+from .conftest import MAC, FakeFeed, entry_data
 
 
 async def test_ws_devices(
@@ -61,6 +62,8 @@ async def test_panel_registered_and_removed(
             AsyncMock(),
         ) as register,
         patch("custom_components.bayernluft.panel.frontend.async_remove_panel") as remove,
+        patch("custom_components.bayernluft.panel.frontend.add_extra_js_url") as add_js,
+        patch("custom_components.bayernluft.panel.frontend.remove_extra_js_url") as remove_js,
     ):
         mock_config_entry.add_to_hass(hass)
         await hass.config_entries.async_setup(mock_config_entry.entry_id)
@@ -72,12 +75,15 @@ async def test_panel_registered_and_removed(
         assert kwargs["webcomponent_name"] == "bayernluft-panel"
         assert kwargs["module_url"].startswith("/bayernluft_static/bayernluft-panel.js?v=")
         hass.http.async_register_static_paths.assert_awaited_once()
+        add_js.assert_called_once()
+        assert add_js.call_args.args[1].startswith("/bayernluft_static/bayernluft-card.js?v=")
 
         # pretend the frontend holds the panel, then unload the only entry
         hass.data.setdefault(frontend.DATA_PANELS, {})[PANEL_URL] = object()
         await hass.config_entries.async_unload(mock_config_entry.entry_id)
         await hass.async_block_till_done()
         remove.assert_called_once()
+        remove_js.assert_called_once()
 
 
 async def test_no_panel_without_frontend(
@@ -93,3 +99,28 @@ async def test_no_panel_without_frontend(
         await hass.config_entries.async_setup(mock_config_entry.entry_id)
         await hass.async_block_till_done()
     register.assert_not_awaited()
+
+
+async def test_card_without_panel(
+    hass: HomeAssistant,
+    mock_client: MagicMock,
+    mock_feed: type[FakeFeed],
+) -> None:
+    """With the panel switched off, the dashboard card is still loaded."""
+    hass.config.components.add("frontend")
+    hass.http = MagicMock(async_register_static_paths=AsyncMock())
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=MAC, data=entry_data(), options={CONF_SHOW_PANEL: False}
+    )
+    with (
+        patch(
+            "custom_components.bayernluft.panel.panel_custom.async_register_panel",
+            AsyncMock(),
+        ) as register,
+        patch("custom_components.bayernluft.panel.frontend.add_extra_js_url") as add_js,
+    ):
+        entry.add_to_hass(hass)
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    register.assert_not_awaited()
+    add_js.assert_called_once()

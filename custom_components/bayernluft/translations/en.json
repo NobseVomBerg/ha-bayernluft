@@ -59,14 +59,16 @@
           "measurement_interval": "Interval for measured values",
           "poll_interval": "Polling interval",
           "redetect": "Detect sensors again",
-          "firmware_check": "Show new firmware"
+          "firmware_check": "Show new firmware",
+          "show_panel": "Show sidebar panel"
         },
         "data_description": {
           "use_websocket": "The unit pushes its values every second. Off: values are polled over HTTP only.",
           "measurement_interval": "Measured values are passed on at most this often; changes of state at once.",
           "poll_interval": "Used while the WebSocket is not available, or always if it is off.",
           "redetect": "Checks again which sensors the unit has (e.g. after fitting humidity sensors) and reloads the integration.",
-          "firmware_check": "Reads the firmware change list from bayernluft.de every 12 hours (internet access from Home Assistant). Nothing is installed: the unit updates itself."
+          "firmware_check": "Reads the firmware change list from bayernluft.de every 12 hours (internet access from Home Assistant). Nothing is installed: the unit updates itself.",
+          "show_panel": "The \"Bayernluft\" sidebar page. The dashboard card \"Bayernluft\" is always available."
         }
       }
     },

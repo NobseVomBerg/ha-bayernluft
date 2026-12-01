@@ -24,12 +24,14 @@ from .const import (
     CONF_MEASUREMENT_INTERVAL,
     CONF_POLL_INTERVAL,
     CONF_REDETECT,
+    CONF_SHOW_PANEL,
     CONF_USE_HTTPS,
     CONF_USE_WEBSOCKET,
     CONF_VERIFY_SSL,
     DEFAULT_FIRMWARE_CHECK,
     DEFAULT_MEASUREMENT_INTERVAL,
     DEFAULT_POLL_INTERVAL,
+    DEFAULT_SHOW_PANEL,
     DEFAULT_USE_WEBSOCKET,
     DOMAIN,
     LOGGER,
@@ -259,6 +261,10 @@ class BayernluftOptionsFlow(OptionsFlowWithReload):
                         mode=selector.NumberSelectorMode.BOX,
                     )
                 ),
+                probatio.Optional(
+                    CONF_SHOW_PANEL,
+                    default=current.get(CONF_SHOW_PANEL, DEFAULT_SHOW_PANEL),
+                ): selector.BooleanSelector(),
                 probatio.Optional(
                     CONF_FIRMWARE_CHECK,
                     default=current.get(CONF_FIRMWARE_CHECK, DEFAULT_FIRMWARE_CHECK),

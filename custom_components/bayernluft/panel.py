@@ -1,9 +1,11 @@
-"""Sidebar panel and the WebSocket command it reads.
+"""Sidebar panel, dashboard card and the WebSocket command both read.
 
-The panel is one ES module without a build step (frontend/bayernluft-panel.js),
-served from this integration's folder. It reads live values from the entity
-states, history from the recorder's own WebSocket API and everything else
-(entity map, learned air flow, operating hours, firmware) from
+Both are ES modules without a build step, served from this integration's
+folder: frontend/bayernluft-panel.js (sidebar panel, can be switched off per
+entry) and frontend/bayernluft-card.js (dashboard card "custom:bayernluft-card",
+loaded on every page so it needs no manual resource). They read live values
+from the entity states, history from the recorder's own WebSocket API and the
+rest (entity map, learned air flow, operating hours, firmware) from
 `bayernluft/devices`.
 """
 
@@ -20,7 +22,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import async_get_integration
 
-from .const import DOMAIN, LOGGER
+from .const import CONF_SHOW_PANEL, DEFAULT_SHOW_PANEL, DOMAIN, LOGGER
 from .coordinator import BayernluftConfigEntry
 
 PANEL_URL = "bayernluft"
@@ -33,26 +35,35 @@ DATA_PANEL = f"{DOMAIN}_panel"
 
 
 async def async_setup_panel(hass: HomeAssistant, entry: BayernluftConfigEntry) -> None:
-    """Register the panel with the first loaded entry."""
+    """Register the WebSocket command, the card and (if enabled) the panel."""
     data: dict[str, Any] = hass.data.setdefault(
-        DATA_PANEL, {"static": False, "ws": False, "entries": set()}
+        DATA_PANEL,
+        {"static": False, "ws": False, "card_url": None, "card": set(), "panel": set()},
     )
     if not data["ws"]:
         websocket_api.async_register_command(hass, ws_devices)
         data["ws"] = True
-    data["entries"].add(entry.entry_id)
 
     if hass.http is None or "frontend" not in hass.config.components:
-        LOGGER.debug("Frontend not loaded, no sidebar panel")
+        LOGGER.debug("Frontend not loaded, no panel and no card")
         return
     if not data["static"]:
         await hass.http.async_register_static_paths(
             [StaticPathConfig(url_path=STATIC_URL, path=str(FRONTEND_DIR), cache_headers=False)]
         )
         data["static"] = True
+    version = (await async_get_integration(hass, DOMAIN)).version
+
+    data["card"].add(entry.entry_id)
+    if data["card_url"] is None:
+        data["card_url"] = f"{STATIC_URL}/bayernluft-card.js?v={version}"
+        frontend.add_extra_js_url(hass, data["card_url"])
+
+    if not entry.options.get(CONF_SHOW_PANEL, DEFAULT_SHOW_PANEL):
+        return
+    data["panel"].add(entry.entry_id)
     if PANEL_URL in hass.data.get(frontend.DATA_PANELS, {}):
         return
-    version = (await async_get_integration(hass, DOMAIN)).version
     await panel_custom.async_register_panel(
         hass,
         frontend_url_path=PANEL_URL,
@@ -67,13 +78,17 @@ async def async_setup_panel(hass: HomeAssistant, entry: BayernluftConfigEntry) -
 
 @callback
 def async_unload_panel(hass: HomeAssistant, entry: BayernluftConfigEntry) -> None:
-    """Remove the panel when the last entry is unloaded."""
+    """Remove the panel and the card when no entry needs them any more."""
     data: dict[str, Any] | None = hass.data.get(DATA_PANEL)
     if data is None:
         return
-    data["entries"].discard(entry.entry_id)
-    if not data["entries"] and PANEL_URL in hass.data.get(frontend.DATA_PANELS, {}):
+    data["panel"].discard(entry.entry_id)
+    data["card"].discard(entry.entry_id)
+    if not data["panel"] and PANEL_URL in hass.data.get(frontend.DATA_PANELS, {}):
         frontend.async_remove_panel(hass, PANEL_URL, warn_if_unknown=False)
+    if not data["card"] and data["card_url"] is not None:
+        frontend.remove_extra_js_url(hass, data["card_url"])
+        data["card_url"] = None
 
 
 def _device_payload(hass: HomeAssistant, entry: BayernluftConfigEntry) -> dict[str, Any]:

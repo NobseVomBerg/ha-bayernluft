@@ -18,6 +18,7 @@ from custom_components.bayernluft.const import (
     CONF_MEASUREMENT_INTERVAL,
     CONF_POLL_INTERVAL,
     CONF_REDETECT,
+    CONF_SHOW_PANEL,
     CONF_USE_HTTPS,
     CONF_USE_WEBSOCKET,
     DOMAIN,
@@ -212,6 +213,7 @@ async def test_options(
         CONF_MEASUREMENT_INTERVAL: 60,
         CONF_POLL_INTERVAL: 20,
         CONF_FIRMWARE_CHECK: False,
+        CONF_SHOW_PANEL: True,
     }
     await hass.async_block_till_done()
     # The entry was reloaded with the new options.

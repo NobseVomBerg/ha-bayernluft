@@ -207,13 +207,12 @@ class BayernluftCard extends HTMLElement {
       <ha-card>
         <div class="head">
           <button class="name" type="button">${cardEsc(this._device.name)}</button>
-          <span class="mode" data-k="mode"></span>
+          <span class="right"><span class="mode" data-k="mode"></span><span class="status"><span data-k="automode-label"></span><span class="go" data-k="automode"></span></span></span>
         </div>
         <div class="row">
           <div class="fig"><ha-icon icon="mdi:fan-chevron-down"></ha-icon><div><div class="lbl">${cardEsc(t.supply)}</div><div class="val" data-k="in"></div></div></div>
           <div class="fig"><ha-icon icon="mdi:fan-chevron-up"></ha-icon><div><div class="lbl">${cardEsc(t.extract)}</div><div class="val" data-k="out"></div></div></div>
           <div class="fig"><ha-icon icon="mdi:heat-wave"></ha-icon><div><div class="lbl">${cardEsc(t.heatRecovery)}</div><div class="val" data-k="eff"></div></div></div>
-          <div class="fig auto"><div><div class="lbl" data-k="automode-label"></div><div class="val small" data-k="automode"></div></div></div>
         </div>
         ${
           hum
@@ -250,13 +249,13 @@ class BayernluftCard extends HTMLElement {
     set("rh-in", this._value("humidity_supply", 1));
     set("rh-out", this._value("humidity_extract", 1));
 
-    const autoBox = this.shadowRoot.querySelector(".fig.auto");
+    const autoBox = this.shadowRoot.querySelector(".status");
     let label;
     let detail = "";
     if (fan?.state === "off") label = t.off;
     else if (frozen || fan?.attributes?.preset_mode !== "auto") {
       label = t.manual;
-      detail = this._entity("release_automatic", "button") ? `→ ${t.toAutomatic}` : "";
+      detail = this._entity("release_automatic", "button") ? ` → ${t.toAutomatic}` : "";
     } else label = t.automatic;
     set("automode-label", label);
     set("automode", detail);
@@ -506,19 +505,20 @@ const CARD_STYLE = `
   .pad-s { padding: 24px 0; text-align: center; }
   .muted { color: var(--secondary-text-color); }
   .small { font-size: 12px; }
-  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .status { font-size: 12px; padding: 2px 10px; border-radius: 10px; background: var(--secondary-background-color);
+            color: var(--primary-text-color); white-space: nowrap; }
+  .status.clickable { cursor: pointer; outline: 1px solid var(--primary-color); }
+  .status .go { color: var(--primary-color); }
   .name { all: unset; cursor: pointer; font-size: 16px; font-weight: 500; color: var(--primary-text-color); }
   .name:focus-visible { outline: 2px solid var(--primary-color); border-radius: 4px; }
   .mode { font-size: 13px; color: var(--secondary-text-color); text-align: right; }
   .row { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
   .fig { display: flex; align-items: center; gap: 8px; min-width: 92px; }
   .fig ha-icon { color: var(--state-icon-color, var(--secondary-text-color)); --mdc-icon-size: 22px; }
-  .fig.auto { margin-left: auto; padding: 4px 10px; border-radius: 10px; background: var(--secondary-background-color); }
-  .fig.auto.clickable { cursor: pointer; outline: 1px solid var(--primary-color); }
   .lbl { font-size: 12px; color: var(--secondary-text-color); }
   .val { font-size: 18px; font-weight: 500; color: var(--primary-text-color); }
-  .val.small { font-size: 12px; font-weight: 400; color: var(--primary-color); }
-  .val:empty { display: none; }
   .humidity { margin-top: 6px; font-size: 13px; color: var(--primary-text-color); }
   .humidity b { font-weight: 500; }
   .graph { margin-top: 8px; }
@@ -530,6 +530,7 @@ const CARD_STYLE = `
   .tip { position: absolute; pointer-events: none; display: grid; gap: 2px; background: var(--card-background-color);
          color: var(--primary-text-color); border: 1px solid var(--divider-color); border-radius: 6px; padding: 6px 8px;
          font-size: 12px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.15); z-index: 2; }
+  .tip[hidden] { display: none; }
   .tip i, .legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: 3px; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--secondary-text-color); margin-top: 4px; }
   .legend b { color: var(--primary-text-color); font-weight: 500; }

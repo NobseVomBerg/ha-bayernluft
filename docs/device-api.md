@@ -76,7 +76,7 @@ Geprüft am 30.11.2026 an WSCR264602 (Tests 1–6 in [device-tests.md](device-te
 | `button=timer` | ✅ Timer, jeder Aufruf +1 h (bis 7 Tage). Läuft mit der **am Gerät eingestellten Timer-Stufe** (hier 3 – kann also auch absenken). Eine gesetzte Stufe beendet ihn **nicht** (anders als `cmd/fan` per MQTT), `power=off` schon. |
 | `speed=1…10` | ✅ Stufe setzen; im Behaglichkeits-/Kellermode friert das die Automatik ein (`SpeedFrozen=1`) |
 | `speed=auto` | ✅ Automatik freigeben (`SpeedFrozen=0`), die Automatik regelt binnen Sekunden nach. `speed=0` (alte Doku) nicht verwenden. |
-| `speedIn=0…10`, `speedOut=0…10`, `speedFrM=0…50` | Zuluft / Abluft / Frostschutzausgang einzeln – nur bei ausgeschaltetem Gerät wirksam (noch ungeprüft) |
+| `speedIn=0…10`, `speedOut=0…10`, `speedFrM=0…50` | Zuluft / Abluft / Frostschutzausgang einzeln – nur bei ausgeschalteter Regelung (`SystemOn=0`) wirksam; `speedIn`/`speedOut` ✅ geprüft (01.12.2026), `speedFrM` noch ungeprüft. Frostschutz und Feuchteautomatik sind dann aus |
 | `TimeSync=1` | ✅ Uhrzeit mit Atomzeit abgleichen (Internet nötig); danach Abweichung < 1 s |
 | `updatecheck=1` | nach Firmware suchen und ggf. sofort installieren |
 

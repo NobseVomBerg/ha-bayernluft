@@ -89,7 +89,7 @@ Alle Auswertungen entstehen im Backend als Entitäten/Statistiken – sie sind d
 1. ✅ API-Client (lesend) inkl. WebSocket, Parser, Fixtures, Tests; Live-Lesetest (30.11.2026).
 2. ✅ Integrations-Basis: Config-Flow, Coordinator (WebSocket + Rückfall), Sensoren/Binärsensoren, Diagnose, DE/EN, CI (30.11.2026; HA-Tests, hassfest und Marketplace-Prüfung grün).
 3. ✅ GitHub-Repo angelegt (öffentlich), Release v0.1.0b1 (nur lesend), über den Marketplace installiert und eingerichtet (30.11.2026): Verbindung „websocket“, 24 Entitäten, keine Fehler im Log. Offen: 24–48 h Beobachtung.
-4. ✅ Steuerung (fan/number/button, Frostrisiko-Warnung), Befehlstest am Gerät bestanden (30.11.2026, [device-tests.md](device-tests.md)); manuelle Motorwerte noch ungeprüft. Release v0.1.0b2 veröffentlicht und in HA installiert (30.11.2026).
+4. ✅ Steuerung (fan/number/button, Frostrisiko-Warnung), Befehlstest am Gerät bestanden (30.11.2026, [device-tests.md](device-tests.md)); getrennte Zu-/Abluft (`speedIn`/`speedOut` bei Regelung aus) am 01.12.2026 geprüft, Frostschutzausgang (`speedFrM`) noch ungeprüft. Release v0.1.0b2 veröffentlicht und in HA installiert (30.11.2026).
 5. ✅ Auswertungs-Entitäten (30.11.2026): Betriebsstunden, Uhrabweichung, Frost-Warnung (Schritt 2/4); Wasser ausgelüftet/eingetragen, Volumenstrom je Stufe (gelernt), Wärme kWh + Leistung (Schätzung), Firmware-Anzeige opt-in ohne Installation. Release v0.1.0b3 veröffentlicht und in HA installiert (30.11.2026).
 6. Panel: gebaut (30.11.2026) – Übersicht, Verlauf, Auswertung (WRG über Außentemperatur, Tagesverlauf Feuchtetransport, Wasser/Wärme je Tag/Monat), Betriebsstunden, Gerät; DE/EN nach Benutzerprofil, helles/dunkles Theme; mit Testdaten im Browser geprüft. Release v0.1.0b4 veröffentlicht und installiert (01.12.2026); Panel-Datei und WebSocket-Befehl im echten HA geprüft; alle Ansichten im echten HA (Desktop und Handy) angesehen (01.12.2026). Kleinigkeiten (Tab-Scrollbalken, doppelter Gerätename) für das nächste Release behoben. Zusätzlich auf Wunsch des Besitzers: kompakte Dashboard-Karte `custom:bayernluft-card` (Stufen, Automatik/Manuell, Betriebsart, WRG, Feuchte, Temperaturgrafik) und Option, das Panel abzuschalten. v0.1.0b6: Bedienzeile in der Karte (Ein/Aus mit zweitem Tippen, Stufe A/1–10, Timer +1 h; abschaltbar mit `show_controls: false`), mit Testdaten im Browser geprüft (keine Befehle ans Gerät).
 7. SD-Logger-Import (sobald SD-Karte im Gerät).
@@ -105,7 +105,7 @@ Alle Auswertungen entstehen im Backend als Entitäten/Statistiken – sie sind d
   - Summen (Wasser, Wärme) und gelernte Volumenströme überstehen Neustarts
   - Volumenstrom für Stufe 4 gelernt, Wärme-Tageswerte plausibel
   - Panel und Karte zeigen mit mehreren Tagen Daten sinnvolle Diagramme
-- **Vor 1.0 klären:** manuelle Einzelwerte (Zu-/Abluft, Frostschutz-Lüfter) am Gerät testen oder als „experimentell“ kennzeichnen; Passwort/HTTPS mit Testpasswort prüfen oder als „ungetestet“ kennzeichnen.
+- **Vor 1.0 klären:** Frostschutz-Lüfter (`speedFrM`) am Gerät testen oder als „experimentell“ kennzeichnen (Zu-/Abluft getrennt: ✅ 01.12.2026); Passwort/HTTPS mit Testpasswort prüfen oder als „ungetestet“ kennzeichnen.
 - **Danach v1.0.0**; SD-Logger-Import als v1.1, sobald eine Karte im Gerät steckt. Optional: Antrag auf Aufnahme in den Marketplace-Katalog (hacs/default).
 
 ## Offene Punkte

@@ -46,7 +46,7 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 
 ### Gut zu wissen
 
-- Die Firmware beendet jede WebSocket-Verbindung nach wenigen Sekunden; die Integration verbindet sich sofort neu. Ist zusätzlich die Weboberfläche des Geräts offen, teilen sich beide die Daten (kurze Lücken).
+- Sind mehrere WebSocket-Verbindungen offen (z. B. zusätzlich die Weboberfläche des Geräts), trennt die Firmware sie nach wenigen Sekunden; die Integration verbindet sich sofort neu, und beide teilen sich die Daten (kurze Lücken).
 - Schnittstelle des Geräts: [docs/device-api.md](docs/device-api.md)
 
 ## English

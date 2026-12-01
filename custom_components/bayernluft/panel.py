@@ -22,8 +22,9 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import async_get_integration
 
-from .const import CONF_SHOW_PANEL, DEFAULT_SHOW_PANEL, DOMAIN, LOGGER
+from .const import CONF_SHOW_PANEL, DEFAULT_SHOW_PANEL, DOMAIN, FROST_GUARD_BELOW, LOGGER
 from .coordinator import BayernluftConfigEntry
+from .split import fireplace_in_room, frost_guard_enabled
 
 PANEL_URL = "bayernluft"
 PANEL_ELEMENT = "bayernluft-panel"
@@ -140,6 +141,11 @@ def _device_payload(hass: HomeAssistant, entry: BayernluftConfigEntry) -> dict[s
             else None
         ),
         "measurement_interval": live.measurement_interval,
+        "split": {
+            "fireplace": fireplace_in_room(entry),
+            "frost_guard": frost_guard_enabled(entry),
+            "frost_guard_below": FROST_GUARD_BELOW,
+        },
     }
 
 

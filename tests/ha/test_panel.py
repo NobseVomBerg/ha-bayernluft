@@ -46,6 +46,7 @@ async def test_ws_devices(
     assert entities["number.supply_stage_manual"]["disabled"] is True
     assert device["operating_minutes"]["4"] == 59
     assert device["flows"] == {}
+    assert device["split"] == {"fireplace": False, "frost_guard": True, "frost_guard_below": 1.0}
 
 
 async def test_panel_registered_and_removed(

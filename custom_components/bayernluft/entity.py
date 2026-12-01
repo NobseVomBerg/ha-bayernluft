@@ -43,6 +43,25 @@ class BayernluftEntity[CoordinatorT: DataUpdateCoordinator[Any]](CoordinatorEnti
         self._attr_device_info = device_info(entry)
 
 
+async def async_send_commands(
+    coordinator: BayernluftLiveCoordinator, *commands: Callable[[], Awaitable[None]]
+) -> None:
+    """Send commands in order, then read the result back at once."""
+    try:
+        for command in commands:
+            await command()
+    except BayernluftAuthError as err:
+        coordinator.config_entry.async_start_reauth(coordinator.hass)
+        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="invalid_auth") from err
+    except BayernluftError as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="command_failed",
+            translation_placeholders={"error": str(err)},
+        ) from err
+    await coordinator.async_request_refresh()
+
+
 class BayernluftControlEntity(BayernluftEntity[BayernluftLiveCoordinator]):
     """An entity that sends commands to the unit."""
 
@@ -53,18 +72,4 @@ class BayernluftControlEntity(BayernluftEntity[BayernluftLiveCoordinator]):
 
     async def async_send(self, *commands: Callable[[], Awaitable[None]]) -> None:
         """Send commands in order, then read the result back at once."""
-        try:
-            for command in commands:
-                await command()
-        except BayernluftAuthError as err:
-            self.coordinator.config_entry.async_start_reauth(self.hass)
-            raise HomeAssistantError(
-                translation_domain=DOMAIN, translation_key="invalid_auth"
-            ) from err
-        except BayernluftError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="command_failed",
-                translation_placeholders={"error": str(err)},
-            ) from err
-        await self.coordinator.async_request_refresh()
+        await async_send_commands(self.coordinator, *commands)

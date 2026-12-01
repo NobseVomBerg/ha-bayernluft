@@ -1,7 +1,9 @@
 """Manual motor values, only effective while the unit's own control is off.
 
 Disabled by default: with the control off, the unit's frost protection is off
-as well, and whoever sets these values takes over the frost protection.
+as well. The guards of split operation apply (see split.py): no fans in the cold
+while the frost guard is on, and no extract above supply with a fireplace in
+the room. The dashboard card uses the action bayernluft.set_split_stages.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from .entity import BayernluftControlEntity
 from .pybayernluft import BayernluftClient, LiveData
 from .pybayernluft.client import ANTIFREEZE_STEP, MAX_ANTIFREEZE, MAX_STAGE
 from .pybayernluft.models import KEY_SPEED_ANTIFREEZE, KEY_SPEED_IN, KEY_SPEED_OUT
+from .split import validate_split
 
 PARALLEL_UPDATES = 1
 
@@ -112,11 +115,16 @@ class BayernluftNumber(BayernluftControlEntity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         """Set the motor value; refused while the unit's control is on."""
-        data = self.coordinator.data
+        data = self.coordinator.latest
         if data is None or data.system_on is not False:
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="manual_requires_off"
             )
         step = int(self.entity_description.native_step or 1)
         target = round(value / step) * step
+        key = self.entity_description.key
+        if key in ("supply_stage_manual", "extract_stage_manual"):
+            supply = target if key == "supply_stage_manual" else (data.speed_in or 0)
+            extract = target if key == "extract_stage_manual" else (data.speed_out or 0)
+            validate_split(self.coordinator.config_entry, data, supply, extract)
         await self.async_send(lambda: self.entity_description.set_fn(self.client, target))

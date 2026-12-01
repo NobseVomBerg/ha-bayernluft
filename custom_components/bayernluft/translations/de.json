@@ -58,17 +58,21 @@
           "use_websocket": "Live-Daten per WebSocket",
           "measurement_interval": "Intervall für Messwerte",
           "poll_interval": "Abfrageintervall",
-          "redetect": "Sensoren neu erkennen",
           "firmware_check": "Neue Firmware anzeigen",
-          "show_panel": "Seitenleisten-Panel anzeigen"
+          "show_panel": "Seitenleisten-Panel anzeigen",
+          "frost_guard": "Frostwächter für getrennte Stufen",
+          "fireplace_in_room": "Feuerstätte im Raum (Abluft nie über Zuluft)",
+          "redetect": "Sensoren neu erkennen"
         },
         "data_description": {
           "use_websocket": "Das Gerät schickt seine Werte sekündlich. Aus: Werte werden nur per HTTP abgefragt.",
           "measurement_interval": "Messwerte werden höchstens so oft weitergegeben; Zustandswechsel sofort.",
           "poll_interval": "Gilt, solange der WebSocket nicht verfügbar ist, oder immer, wenn er ausgeschaltet ist.",
-          "redetect": "Prüft erneut, welche Sensoren das Gerät hat (z. B. nach Nachrüsten von Feuchtefühlern), und lädt die Integration neu.",
           "firmware_check": "Liest alle 12 Stunden die Firmware-Änderungsliste von bayernluft.de (Internetzugriff von Home Assistant). Installiert wird nichts: Updates spielt das Gerät selbst ein.",
-          "show_panel": "Die Seite „Bayernluft“ in der Seitenleiste. Die Dashboard-Karte „Bayernluft“ gibt es immer."
+          "show_panel": "Die Seite „Bayernluft“ in der Seitenleiste. Die Dashboard-Karte „Bayernluft“ gibt es immer.",
+          "frost_guard": "Getrennte Zu-/Abluftstufen gehen nur mit ausgeschalteter Geräteregelung, dabei ist auch der Frostschutz aus. Ab 1 °C Außenluft und kälter werden getrennte Stufen abgelehnt und die Regelung wird wieder eingeschaltet (mit Benachrichtigung).",
+          "fireplace_in_room": "Für eine raumluftabhängige Heizung oder einen Ofen im Raum: Unterdruck könnte Abgas in den Raum ziehen, deshalb läuft die Abluft nie höher als die Zuluft. AutoAdapt am Gerät ebenfalls aus lassen.",
+          "redetect": "Prüft erneut, welche Sensoren das Gerät hat (z. B. nach Nachrüsten von Feuchtefühlern), und lädt die Integration neu."
         }
       }
     },
@@ -242,6 +246,35 @@
     },
     "manual_requires_off": {
       "message": "Manuelle Motorwerte wirken nur bei ausgeschalteter Geräteregelung. Schalte die Lüftung zuerst aus."
+    },
+    "extract_above_supply": {
+      "message": "Feuerstätte im Raum: Die Abluft darf nicht über der Zuluft liegen (Unterdruck könnte Abgas in den Raum ziehen)."
+    },
+    "split_too_cold": {
+      "message": "Die Außenluft hat {temperature} °C. Getrennte Stufen laufen ohne Frostschutz, der Frostwächter erlaubt sie erst über {limit} °C."
+    },
+    "entry_not_loaded": {
+      "message": "Der Bayernluft-Eintrag {entry_id} ist nicht geladen."
+    }
+  },
+  "services": {
+    "set_split_stages": {
+      "name": "Getrennte Stufen einstellen",
+      "description": "Lässt Zu- und Abluft auf eigenen Stufen laufen. Schaltet die Geräteregelung aus: keine Feuchteautomatik und kein Frostschutz, bis sie wieder eingeschaltet wird (Lüfter-Entität oder Karte).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Gerät",
+          "description": "Der Bayernluft-Eintrag des Geräts."
+        },
+        "supply": {
+          "name": "Zuluftstufe",
+          "description": "Stufe des Zuluftlüfters (Frischluft herein), 0–10."
+        },
+        "extract": {
+          "name": "Abluftstufe",
+          "description": "Stufe des Abluftlüfters (Raumluft hinaus), 0–10."
+        }
+      }
     }
   }
 }

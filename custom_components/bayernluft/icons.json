@@ -128,5 +128,10 @@
         "default": "mdi:clock-check-outline"
       }
     }
+  },
+  "services": {
+    "set_split_stages": {
+      "service": "mdi:fan-chevron-up"
+    }
   }
 }

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from time import monotonic
 from typing import override
 
+from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
@@ -30,6 +31,8 @@ from .const import (
     DEFAULT_USE_WEBSOCKET,
     DOMAIN,
     FIRMWARE_UPDATE_INTERVAL,
+    FROST_GUARD_BELOW,
+    FROST_GUARD_RETRY,
     HOURS_UPDATE_INTERVAL,
     LOGGER,
     STORAGE_VERSION,
@@ -46,8 +49,26 @@ from .pybayernluft import (
 )
 from .pybayernluft.analytics import Analytics
 from .pybayernluft.firmware import async_get_latest_firmware
+from .split import frost_guard_enabled, needs_frost_guard
 
 type BayernluftConfigEntry = ConfigEntry[BayernluftRuntimeData]
+
+FROST_GUARD_TEXT = {
+    "de": (
+        "Bayernlüfter: Frostwächter",
+        "Die Außenluft hat {temperature} °C. Zu- und Abluft liefen getrennt, also ohne "
+        "Frostschutz – der Frostwächter hat die Geräteregelung von {name} wieder "
+        "eingeschaltet (Automatik mit Frostschutz). Getrennte Stufen gehen wieder, "
+        "sobald es draußen wärmer als {limit} °C ist.",
+    ),
+    "en": (
+        "Bayernlüfter: frost guard",
+        "The outdoor air is at {temperature} °C. Supply and extract ran apart, i.e. "
+        "without frost protection – the frost guard switched the control of {name} back "
+        "on (automatic with frost protection). Separate stages work again once it is "
+        "warmer than {limit} °C outside.",
+    ),
+}
 
 # Values whose change is passed on immediately.
 DISCRETE_FIELDS: tuple[str, ...] = (
@@ -123,6 +144,14 @@ class BayernluftLiveCoordinator(DataUpdateCoordinator[LiveData]):
             hass, STORAGE_VERSION, f"{DOMAIN}.{config_entry.entry_id}.analytics"
         )
         self._save_scheduled = False
+        self.frost_guard = frost_guard_enabled(config_entry)
+        self._frost_guard_attempt: float | None = None
+        self._latest = initial
+
+    @property
+    def latest(self) -> LiveData:
+        """The newest frame from the unit (entities may show an older one, see above)."""
+        return self._latest
 
     async def async_load_analytics(self) -> None:
         """Restore the running totals from the last run."""
@@ -146,9 +175,10 @@ class BayernluftLiveCoordinator(DataUpdateCoordinator[LiveData]):
 
     @override
     async def _async_update_data(self) -> LiveData:
-        """Read over HTTP; only used for a manual refresh (update_entity)."""
+        """Read over HTTP; used for a manual refresh and after commands."""
         try:
-            return await self.client.async_get_live()
+            self._latest = await self.client.async_get_live()
+            return self._latest
         except BayernluftAuthError as err:
             raise ConfigEntryAuthFailed(
                 translation_domain=DOMAIN, translation_key="invalid_auth"
@@ -164,8 +194,10 @@ class BayernluftLiveCoordinator(DataUpdateCoordinator[LiveData]):
     def _handle_data(self, data: LiveData) -> None:
         """Take data from the feed; pass it on when it matters."""
         now = monotonic()
+        self._latest = data
         self.analytics.feed(now, data)
         self._schedule_save()
+        self._check_frost_guard(now, data)
         if (
             self.last_update_success
             and self.data is not None
@@ -176,6 +208,49 @@ class BayernluftLiveCoordinator(DataUpdateCoordinator[LiveData]):
         self._last_publish = now
         self._async_check_firmware(data)
         self.async_set_updated_data(data)
+
+    @callback
+    def _check_frost_guard(self, now: float, data: LiveData) -> None:
+        """Switch the control back on if fans run apart in the cold."""
+        if not self.frost_guard or not needs_frost_guard(data):
+            return
+        if self._frost_guard_attempt is not None and now - self._frost_guard_attempt < (
+            FROST_GUARD_RETRY
+        ):
+            return
+        self._frost_guard_attempt = now
+        self.config_entry.async_create_background_task(
+            self.hass, self._async_frost_guard(data), f"{DOMAIN} frost guard {self.client.host}"
+        )
+
+    async def _async_frost_guard(self, data: LiveData) -> None:
+        try:
+            await self.client.async_set_power(True)
+        except BayernluftError as err:
+            LOGGER.warning(
+                "Frost guard: could not switch the control of %s back on: %s",
+                self.config_entry.title,
+                err,
+            )
+            return
+        LOGGER.warning(
+            "Frost guard: outdoor air at %s °C, switched the control of %s back on",
+            data.temp_fresh,
+            self.config_entry.title,
+        )
+        language = "de" if (self.hass.config.language or "").startswith("de") else "en"
+        title, message = FROST_GUARD_TEXT[language]
+        persistent_notification.async_create(
+            self.hass,
+            message.format(
+                temperature=f"{data.temp_fresh:.1f}".replace(".", "," if language == "de" else "."),
+                name=self.config_entry.title,
+                limit=f"{FROST_GUARD_BELOW:.0f}",
+            ),
+            title=title,
+            notification_id=f"{DOMAIN}_frost_guard_{self.config_entry.entry_id}",
+        )
+        await self.async_request_refresh()
 
     @callback
     def _handle_state(self, state: FeedState, error: BayernluftError | None) -> None:

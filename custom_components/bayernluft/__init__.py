@@ -5,8 +5,10 @@ from __future__ import annotations
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.typing import ConfigType
 
 from .const import (
     CAPABILITY_HUMIDITY,
@@ -37,6 +39,9 @@ from .pybayernluft import (
     LiveData,
     detect_capabilities,
 )
+from .services import async_setup_services
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
@@ -65,6 +70,12 @@ def capabilities_to_data(capabilities: Capabilities) -> dict[str, object]:
         CAPABILITY_HUMIDITY: capabilities.humidity,
         CAPABILITY_KEYS: sorted(capabilities.keys),
     }
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the integration's actions (once, for all units)."""
+    async_setup_services(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: BayernluftConfigEntry) -> bool:

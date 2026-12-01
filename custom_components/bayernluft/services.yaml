@@ -1,0 +1,25 @@
+set_split_stages:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: bayernluft
+    supply:
+      required: true
+      example: 9
+      selector:
+        number:
+          min: 0
+          max: 10
+          step: 1
+          mode: slider
+    extract:
+      required: true
+      example: 8
+      selector:
+        number:
+          min: 0
+          max: 10
+          step: 1
+          mode: slider

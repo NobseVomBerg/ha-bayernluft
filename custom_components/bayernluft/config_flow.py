@@ -20,7 +20,9 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from . import capabilities_to_data
 from .const import (
     CONF_CAPABILITIES,
+    CONF_FIREPLACE,
     CONF_FIRMWARE_CHECK,
+    CONF_FROST_GUARD,
     CONF_MEASUREMENT_INTERVAL,
     CONF_POLL_INTERVAL,
     CONF_REDETECT,
@@ -28,7 +30,9 @@ from .const import (
     CONF_USE_HTTPS,
     CONF_USE_WEBSOCKET,
     CONF_VERIFY_SSL,
+    DEFAULT_FIREPLACE,
     DEFAULT_FIRMWARE_CHECK,
+    DEFAULT_FROST_GUARD,
     DEFAULT_MEASUREMENT_INTERVAL,
     DEFAULT_POLL_INTERVAL,
     DEFAULT_SHOW_PANEL,
@@ -268,6 +272,14 @@ class BayernluftOptionsFlow(OptionsFlowWithReload):
                 probatio.Optional(
                     CONF_FIRMWARE_CHECK,
                     default=current.get(CONF_FIRMWARE_CHECK, DEFAULT_FIRMWARE_CHECK),
+                ): selector.BooleanSelector(),
+                probatio.Optional(
+                    CONF_FROST_GUARD,
+                    default=current.get(CONF_FROST_GUARD, DEFAULT_FROST_GUARD),
+                ): selector.BooleanSelector(),
+                probatio.Optional(
+                    CONF_FIREPLACE,
+                    default=current.get(CONF_FIREPLACE, DEFAULT_FIREPLACE),
                 ): selector.BooleanSelector(),
                 probatio.Optional(CONF_REDETECT, default=False): selector.BooleanSelector(),
             }

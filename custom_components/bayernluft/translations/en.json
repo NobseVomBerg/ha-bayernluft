@@ -58,17 +58,21 @@
           "use_websocket": "Live data via WebSocket",
           "measurement_interval": "Interval for measured values",
           "poll_interval": "Polling interval",
-          "redetect": "Detect sensors again",
           "firmware_check": "Show new firmware",
-          "show_panel": "Show sidebar panel"
+          "show_panel": "Show sidebar panel",
+          "frost_guard": "Frost guard for separate stages",
+          "fireplace_in_room": "Fireplace in the room (never extract above supply)",
+          "redetect": "Detect sensors again"
         },
         "data_description": {
           "use_websocket": "The unit pushes its values every second. Off: values are polled over HTTP only.",
           "measurement_interval": "Measured values are passed on at most this often; changes of state at once.",
           "poll_interval": "Used while the WebSocket is not available, or always if it is off.",
-          "redetect": "Checks again which sensors the unit has (e.g. after fitting humidity sensors) and reloads the integration.",
           "firmware_check": "Reads the firmware change list from bayernluft.de every 12 hours (internet access from Home Assistant). Nothing is installed: the unit updates itself.",
-          "show_panel": "The \"Bayernluft\" sidebar page. The dashboard card \"Bayernluft\" is always available."
+          "show_panel": "The \"Bayernluft\" sidebar page. The dashboard card \"Bayernluft\" is always available.",
+          "frost_guard": "Separate supply/extract stages need the unit control off, which also stops its frost protection. At 1 °C outdoor air or below, separate stages are refused and the control is switched back on (with a notification).",
+          "fireplace_in_room": "For an open-flue heater or stove in the room: underpressure could draw flue gas into the room, so the extract fan never runs above the supply fan. Also leave the unit's AutoAdapt off.",
+          "redetect": "Checks again which sensors the unit has (e.g. after fitting humidity sensors) and reloads the integration."
         }
       }
     },
@@ -242,6 +246,35 @@
     },
     "manual_requires_off": {
       "message": "Manual motor values only work while the unit control is off. Switch the ventilation off first."
+    },
+    "extract_above_supply": {
+      "message": "Fireplace in the room: the extract fan must not run above the supply fan (underpressure could draw flue gas into the room)."
+    },
+    "split_too_cold": {
+      "message": "The outdoor air is at {temperature} °C. Separate stages run without frost protection, the frost guard allows them only above {limit} °C."
+    },
+    "entry_not_loaded": {
+      "message": "The Bayernluft entry {entry_id} is not loaded."
+    }
+  },
+  "services": {
+    "set_split_stages": {
+      "name": "Set separate stages",
+      "description": "Runs the supply and extract fan at their own stages. Switches the unit control off: no humidity automatic and no frost protection until it is switched on again (fan entity or card).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Unit",
+          "description": "The Bayernluft entry of the unit."
+        },
+        "supply": {
+          "name": "Supply stage",
+          "description": "Stage of the supply fan (fresh air in), 0–10."
+        },
+        "extract": {
+          "name": "Extract stage",
+          "description": "Stage of the extract fan (room air out), 0–10."
+        }
+      }
     }
   }
 }

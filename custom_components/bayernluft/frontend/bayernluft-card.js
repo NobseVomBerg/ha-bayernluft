@@ -6,7 +6,7 @@
  *   hours: 24                   # time span of the temperature chart (6, 12, 24, 48)
  *   show_graph: true
  *   show_humidity: true
- *   show_controls: true         # on/off, stage A/1-10, timer +1 h
+ *   show_controls: true         # on/off, stage A/1-10, timer +1 h, supply/extract -/+
  *
  * Loaded automatically by the integration (no resource to add). No build step,
  * no external libraries; texts follow the user's profile language (de/en).
@@ -35,7 +35,7 @@ const CARD_TEXT = {
     deviceLabel: "Gerät",
     graphLabel: "Temperaturgrafik zeigen",
     humidityLabel: "Feuchte zeigen",
-    controlsLabel: "Bedienung zeigen (Ein/Aus, Stufe, Timer)",
+    controlsLabel: "Bedienung zeigen (Ein/Aus, Stufe, Timer, Zu-/Abluft getrennt)",
     firstDevice: "erstes Gerät",
     stages: "Lüfterstufe",
     autoTitle: "Automatik: das Gerät wählt die Stufe selbst",
@@ -48,6 +48,11 @@ const CARD_TEXT = {
     timerTitle: "Timer +1 Stunde (läuft mit der am Gerät eingestellten Timer-Stufe)",
     timerActive: "Timer läuft – tippen verlängert um 1 Stunde",
     failed: "Befehl fehlgeschlagen",
+    split: "Getrennt",
+    splitHint: "Getrennte Stufen schalten Regelung und Frostschutz aus – zum Bestätigen nochmal tippen.",
+    stepTitle: "{side} auf Stufe {n}",
+    fireplaceBlocked: "Feuerstätte im Raum: Abluft nie über Zuluft",
+    tooCold: "Zu kalt für getrennte Stufen (Frostwächter bis {limit} °C)",
   },
   en: {
     name: "Bayernluft",
@@ -69,7 +74,7 @@ const CARD_TEXT = {
     deviceLabel: "Unit",
     graphLabel: "Show temperature chart",
     humidityLabel: "Show humidity",
-    controlsLabel: "Show controls (on/off, stage, timer)",
+    controlsLabel: "Show controls (on/off, stage, timer, separate supply/extract)",
     firstDevice: "first unit",
     stages: "Fan stage",
     autoTitle: "Automatic: the unit chooses the stage itself",
@@ -82,6 +87,11 @@ const CARD_TEXT = {
     timerTitle: "Timer +1 hour (runs at the timer stage set on the unit)",
     timerActive: "Timer running – tap to add 1 hour",
     failed: "Command failed",
+    split: "Separate",
+    splitHint: "Separate stages switch the unit control and frost protection off – tap again to confirm.",
+    stepTitle: "{side} to stage {n}",
+    fireplaceBlocked: "Fireplace in the room: extract never above supply",
+    tooCold: "Too cold for separate stages (frost guard up to {limit} °C)",
   },
 };
 
@@ -248,10 +258,11 @@ class BayernluftCard extends HTMLElement {
           <span class="right"><span class="mode" data-k="mode"></span><span class="status"><span data-k="automode-label"></span><span class="go" data-k="automode"></span></span></span>
         </div>
         <div class="row">
-          <div class="fig"><ha-icon icon="mdi:fan-chevron-down"></ha-icon><div><div class="lbl">${cardEsc(t.supply)}</div><div class="val" data-k="in"></div></div></div>
-          <div class="fig"><ha-icon icon="mdi:fan-chevron-up"></ha-icon><div><div class="lbl">${cardEsc(t.extract)}</div><div class="val" data-k="out"></div></div></div>
+          <div class="fig"><ha-icon icon="mdi:fan-chevron-down"></ha-icon><div><div class="lbl">${cardEsc(t.supply)}</div><div class="val" data-k="in"></div></div>${this._stepHtml("in")}</div>
+          <div class="fig"><ha-icon icon="mdi:fan-chevron-up"></ha-icon><div><div class="lbl">${cardEsc(t.extract)}</div><div class="val" data-k="out"></div></div>${this._stepHtml("out")}</div>
           <div class="fig"><ha-icon icon="mdi:heat-wave"></ha-icon><div><div class="lbl">${cardEsc(t.heatRecovery)}</div><div class="val" data-k="eff"></div></div></div>
         </div>
+        <div class="hint" hidden></div>
         ${this._controlsHtml()}
         ${
           hum
@@ -266,12 +277,51 @@ class BayernluftCard extends HTMLElement {
       const id = this._entity("ventilation", "fan");
       if (id) this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: id }, bubbles: true, composed: true }));
     });
-    this.shadowRoot.querySelector(".controls")?.addEventListener("click", (event) => {
+    this.shadowRoot.querySelector("ha-card").addEventListener("click", (event) => {
       const button = event.target.closest("button[data-a]");
       if (button && !button.disabled) this._control(button);
     });
     this._built = true;
     this._update();
+  }
+
+  // Supply/extract -/+ (split operation): needs the integration's action
+  // bayernluft.set_split_stages, which the payload announces with "split".
+  _splitAvailable() {
+    return Boolean(
+      this._config.show_controls &&
+        this._device?.split &&
+        this._entity("ventilation", "fan") &&
+        this._entity("fan_stage_supply") &&
+        this._entity("fan_stage_extract"),
+    );
+  }
+
+  _stepHtml(side) {
+    if (!this._splitAvailable()) return "";
+    return `<span class="step">
+      <button type="button" class="pm" data-a="split" data-side="${side}" data-d="1">+</button>
+      <button type="button" class="pm" data-a="split" data-side="${side}" data-d="-1">−</button>
+    </span>`;
+  }
+
+  _splitState() {
+    const fan = this._state("ventilation", "fan");
+    const supply = Number(this._state("fan_stage_supply")?.state);
+    const extract = Number(this._state("fan_stage_extract")?.state);
+    const valid = Number.isFinite(supply) && Number.isFinite(extract);
+    const outdoor = Number(this._state("temperature_outdoor")?.state);
+    const guard = this._device?.split || {};
+    return {
+      valid,
+      supply: valid ? supply : 0,
+      extract: valid ? extract : 0,
+      // control off while fans run: the unit is in split operation
+      split: fan?.state === "off" && valid && (supply > 0 || extract > 0),
+      cold: Boolean(guard.frost_guard) && Number.isFinite(outdoor) && outdoor <= guard.frost_guard_below,
+      fireplace: Boolean(guard.fireplace),
+      limit: guard.frost_guard_below,
+    };
   }
 
   _controlsHtml() {
@@ -300,7 +350,30 @@ class BayernluftCard extends HTMLElement {
   _controlSignature() {
     const fan = this._state("ventilation", "fan");
     const timer = this._state("timer", "binary_sensor");
-    return [fan?.state, fan?.attributes?.percentage, fan?.attributes?.preset_mode, timer?.state].join("|");
+    return [
+      fan?.state,
+      fan?.attributes?.percentage,
+      fan?.attributes?.preset_mode,
+      timer?.state,
+      this._state("fan_stage_supply")?.state,
+      this._state("fan_stage_extract")?.state,
+    ].join("|");
+  }
+
+  _disarm() {
+    this._armed = false;
+    this._splitArmed = null;
+    clearTimeout(this._armTimer);
+  }
+
+  _arm(apply) {
+    clearTimeout(this._armTimer);
+    apply();
+    this._armTimer = setTimeout(() => {
+      this._disarm();
+      this._updateControls();
+    }, 4000);
+    this._updateControls();
   }
 
   _control(button) {
@@ -314,22 +387,35 @@ class BayernluftCard extends HTMLElement {
       else if (this._armed) call = ["fan", "turn_off", { entity_id: fanId }];
       else {
         // Switching off also stops the frost protection: ask with a second tap.
-        this._armed = true;
-        clearTimeout(this._armTimer);
-        this._armTimer = setTimeout(() => {
-          this._armed = false;
-          this._updateControls();
-        }, 4000);
-        this._updateControls();
+        this._arm(() => {
+          this._splitArmed = null;
+          this._armed = true;
+        });
         return;
       }
+    } else if (action === "split") {
+      const state = this._splitState();
+      const key = `${button.dataset.side}:${button.dataset.d}`;
+      if (!state.split && this._splitArmed !== key) {
+        // Leaving the unit's own control also stops its frost protection.
+        this._arm(() => {
+          this._armed = false;
+          this._splitArmed = key;
+        });
+        return;
+      }
+      const target = this._splitTarget(state, button);
+      call = [
+        "bayernluft",
+        "set_split_stages",
+        { config_entry_id: this._device.entry_id, supply: target.supply, extract: target.extract },
+      ];
     } else if (action === "auto") call = ["fan", "set_preset_mode", { entity_id: fanId, preset_mode: "auto" }];
     else if (action === "stage")
       call = ["fan", "set_percentage", { entity_id: fanId, percentage: Number(button.dataset.n) * 10 }];
     else if (action === "timer") call = ["button", "press", { entity_id: this._entity("timer", "button") }];
     if (!call) return;
-    this._armed = false;
-    clearTimeout(this._armTimer);
+    this._disarm();
     this._busy = button;
     this._busySignature = this._controlSignature();
     clearTimeout(this._busyTimer);
@@ -365,10 +451,35 @@ class BayernluftCard extends HTMLElement {
     if (message) this._errorTimer = setTimeout(() => this._showError(""), 8000);
   }
 
-  _updateControls() {
-    const root = this.shadowRoot.querySelector(".controls");
-    if (!root) return;
+  _splitTarget(state, button) {
+    const step = Number(button.dataset.d);
+    return {
+      supply: state.supply + (button.dataset.side === "in" ? step : 0),
+      extract: state.extract + (button.dataset.side === "out" ? step : 0),
+    };
+  }
+
+  // Why a -/+ button cannot be used right now (or "" if it can).
+  _splitBlocked(state, button) {
     const t = this._t;
+    const target = this._splitTarget(state, button);
+    if (!state.valid) return "–";
+    if (Math.min(target.supply, target.extract) < 0 || Math.max(target.supply, target.extract) > 10) return "–";
+    if (state.cold) return t.tooCold.replace("{limit}", this._num(state.limit, 0));
+    if (state.fireplace && target.extract > target.supply) return t.fireplaceBlocked;
+    return "";
+  }
+
+  _updateControls() {
+    const root = this.shadowRoot.querySelector("ha-card");
+    if (!root || !root.querySelector("button[data-a]")) return;
+    const t = this._t;
+    const split = this._splitState();
+    const hint = this.shadowRoot.querySelector(".hint");
+    if (hint) {
+      hint.textContent = this._splitArmed ? t.splitHint : "";
+      hint.hidden = !this._splitArmed;
+    }
     if (this._busy && this._controlSignature() !== this._busySignature) {
       clearTimeout(this._busyTimer);
       this._busy = null;
@@ -397,6 +508,18 @@ class BayernluftCard extends HTMLElement {
       } else if (action === "timer") {
         active = timerOn;
         button.title = timerOn ? t.timerActive : t.timerTitle;
+      } else if (action === "split") {
+        const blocked = this._splitBlocked(split, button);
+        const target = this._splitTarget(split, button);
+        const side = button.dataset.side === "in" ? t.supply : t.extract;
+        const n = button.dataset.side === "in" ? target.supply : target.extract;
+        const key = `${button.dataset.side}:${button.dataset.d}`;
+        button.classList.toggle("arm", this._splitArmed === key);
+        button.title = this._splitArmed === key ? t.splitHint : blocked || t.stepTitle.replace("{side}", side).replace("{n}", n);
+        button.setAttribute("aria-label", button.title);
+        button.classList.toggle("busy", button === this._busy);
+        button.disabled = !available || Boolean(this._busy) || Boolean(blocked);
+        continue;
       }
       button.classList.toggle("on", active);
       button.classList.toggle("cur", current);
@@ -427,20 +550,26 @@ class BayernluftCard extends HTMLElement {
     const autoBox = this.shadowRoot.querySelector(".status");
     let label;
     let detail = "";
-    if (fan?.state === "off") label = t.off;
+    const toAutomatic = this._entity("ventilation", "fan") ? ` → ${t.toAutomatic}` : "";
+    if (this._splitState().split) {
+      label = t.split;
+      detail = toAutomatic;
+    } else if (fan?.state === "off") label = t.off;
     else if (frozen || fan?.attributes?.preset_mode !== "auto") {
       label = t.manual;
-      detail = this._entity("release_automatic", "button") ? ` → ${t.toAutomatic}` : "";
+      detail = toAutomatic;
     } else label = t.automatic;
     set("automode-label", label);
     set("automode", detail);
     const clickable = Boolean(detail);
     if (autoBox && autoBox.classList.contains("clickable") !== clickable) {
       autoBox.classList.toggle("clickable", clickable);
+      // The fan's preset "auto" switches the control on if needed and releases the automatic.
       autoBox.onclick = clickable
         ? () =>
-            this._hass.callService("button", "press", {
-              entity_id: this._entity("release_automatic", "button"),
+            this._hass.callService("fan", "set_preset_mode", {
+              entity_id: this._entity("ventilation", "fan"),
+              preset_mode: "auto",
             })
         : null;
       autoBox.setAttribute("role", clickable ? "button" : "group");
@@ -722,6 +851,17 @@ const CARD_STYLE = `
     .stages { order: 3; flex-basis: 100%; }
     .timer { margin-left: auto; }
   }
+  .fig .step { display: inline-flex; flex-direction: column; gap: 2px; margin-left: 2px; }
+  .pm { width: 24px; height: 22px; padding: 0; border: 0; border-radius: 6px; cursor: pointer; font: inherit;
+        font-size: 15px; line-height: 1; background: var(--secondary-background-color); color: var(--primary-text-color);
+        -webkit-tap-highlight-color: transparent; }
+  .pm:not(:disabled):hover { background: var(--divider-color); }
+  .pm:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
+  .pm:disabled { opacity: 0.35; cursor: default; }
+  .pm.arm, .pm.arm:hover { background: var(--warning-color, #ffa600); color: #fff; }
+  .pm.busy:disabled { opacity: 1; animation: bl-pulse 0.9s ease-in-out infinite; }
+  .hint { margin-top: 6px; font-size: 12px; color: var(--warning-color, #ffa600); }
+  .hint[hidden] { display: none; }
   .err { margin-top: 4px; font-size: 12px; color: var(--error-color, #db4437); }
   .err[hidden] { display: none; }
   .humidity { margin-top: 6px; font-size: 13px; color: var(--primary-text-color); }

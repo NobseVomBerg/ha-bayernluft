@@ -38,7 +38,11 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 - Temperaturen, Feuchte, Feuchtetransport, Wärmerückgewinnung, Lüfterstufen, Betriebsart, Betriebsstunden, Zustandsmerker
 - Messwerte höchstens alle 30 s an Home Assistant (einstellbar), Zustandswechsel sofort
 - Diagnose-Download ohne MAC, IP und Gerätenamen
-- Steuerung: Ein/Aus, Stufe, Automatik, Timer; Zu-/Abluft und Frostschutz-Lüfter einzeln (standardmäßig aus, nur bei ausgeschalteter Geräteregelung)
+- Steuerung: Ein/Aus, Stufe, Automatik, Timer
+- **Zu- und Abluft getrennt** (z. B. leichter Überdruck: Zuluft über Abluft) – in der Karte mit −/+ oder per Aktion `bayernluft.set_split_stages`. Das Gerät nimmt getrennte Stufen nur bei **ausgeschalteter Geräteregelung** an; dann laufen weder Feuchteautomatik noch **Frostschutz**. Darum:
+  - **Frostwächter** (Option, Standard an): ab 1 °C Außenluft keine getrennten Stufen, und die Regelung wird wieder eingeschaltet (mit Benachrichtigung)
+  - **Feuerstätte im Raum** (Option, Standard aus): Abluft nie über Zuluft – für raumluftabhängige Heizungen/Öfen, bei denen Unterdruck Abgas in den Raum ziehen kann. Dann auch AutoAdapt am Gerät aus lassen (Herstellervorgabe)
+  - Einzelregler Zu-/Abluft/Frostschutz-Lüfter als Entitäten (standardmäßig deaktiviert, gleiche Schutzregeln)
 - Auswertungen: Wasser ausgelüftet (L), gelernter Volumenstrom, zurückgewonnene Wärme (Schätzung), optional Firmware-Anzeige
 - **Seitenleisten-Panel „Bayernluft“** mit Übersicht, Verlauf, Auswertung, Betriebsstunden und Geräteinfos (in den Optionen abschaltbar)
 - **Dashboard-Karte** für jedes Dashboard – wird automatisch geladen, im Karten-Editor unter „Bayernluft“:
@@ -48,11 +52,11 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
   hours: 24            # Zeitraum der Temperaturgrafik: 6, 12, 24 oder 48
   show_graph: true
   show_humidity: true
-  show_controls: true  # Bedienzeile: Ein/Aus, Stufe A/1–10, Timer +1 h
+  show_controls: true  # Bedienung: Ein/Aus, Stufe A/1–10, Timer +1 h, Zu-/Abluft −/+
   # device: <Eintrags-ID>   # optional, sonst das erste Gerät
   ```
 
-  Im Karten-Editor steht sie unter **„Karte hinzufügen“ → Reiter „Nach Karte“** (Suche „Bayernluft“). Bedienung: **A** gibt die Automatik frei, **1–10** stellt eine feste Stufe für Zu- und Abluft ein, **Ein/Aus** schaltet die Geräteregelung (Ausschalten mit zweitem Tippen, weil dabei auch der Frostschutz ausgeht), **+1 h** startet bzw. verlängert den Timer. Die Betriebsart (Behaglichkeits-, Keller-, zeitgesteuerter Modus) wird am Gerät eingestellt und nur angezeigt.
+  Im Karten-Editor steht sie unter **„Karte hinzufügen“ → Reiter „Nach Karte“** (Suche „Bayernluft“). Bedienung: **A** gibt die Automatik frei, **1–10** stellt eine feste Stufe für Zu- und Abluft ein, **Ein/Aus** schaltet die Geräteregelung (Ausschalten mit zweitem Tippen, weil dabei auch der Frostschutz ausgeht), **+1 h** startet bzw. verlängert den Timer, **−/+** neben Zu- und Abluft stellt beide getrennt ein (beim ersten Mal mit Bestätigung, weil die Regelung ausgeht; „→ zur Automatik“ schaltet sie wieder ein). Die Betriebsart (Behaglichkeits-, Keller-, zeitgesteuerter Modus) wird am Gerät eingestellt und nur angezeigt.
 
 - Geplant: Import des SD-Loggers – siehe [docs/PLAN.md](docs/PLAN.md)
 
@@ -82,10 +86,14 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 - Temperatures, humidity, moisture transport, heat recovery, fan stages, operating mode, operating hours, state flags
 - Measured values reach Home Assistant at most every 30 s (configurable), changes of state at once
 - Diagnostics download without MAC, IP and device name
-- Control: on/off, stage, automatic, timer; supply/extract and frost protection fan individually (disabled by default, only while the unit control is off)
+- Control: on/off, stage, automatic, timer
+- **Supply and extract apart** (e.g. slight overpressure: supply above extract) – in the card with −/+ or with the action `bayernluft.set_split_stages`. The unit takes separate stages only while its **control is off**; then neither the humidity automatic nor the **frost protection** runs. Hence:
+  - **Frost guard** (option, on by default): no separate stages at 1 °C outdoor air or below, and the control is switched back on (with a notification)
+  - **Fireplace in the room** (option, off by default): extract never above supply – for open-flue heaters/stoves where underpressure can draw flue gas into the room. Then also leave AutoAdapt off on the unit (manufacturer's rule)
+  - Single supply/extract/frost-fan values as entities (disabled by default, same guards)
 - Analytics: water removed (L), learned air flow, recovered heat (estimate), optional firmware display
 - **Sidebar panel "Bayernluft"** with overview, history, analysis, operating hours and device info (can be switched off in the options)
-- **Dashboard card** for any dashboard – loaded automatically, in the card picker under **Add card → "By card"** as "Bayernluft" (`type: custom:bayernluft-card`, options as above). Controls: **A** releases the automatic, **1–10** sets a fixed stage for supply and extract, **on/off** switches the unit control (switching off needs a second tap, since it also stops the frost protection), **+1 h** starts or extends the timer. The operating mode (comfort, basement, timed) is set on the unit and only shown.
+- **Dashboard card** for any dashboard – loaded automatically, in the card picker under **Add card → "By card"** as "Bayernluft" (`type: custom:bayernluft-card`, options as above). Controls: **A** releases the automatic, **1–10** sets a fixed stage for supply and extract, **on/off** switches the unit control (switching off needs a second tap, since it also stops the frost protection), **+1 h** starts or extends the timer, **−/+** next to supply and extract sets them apart (first time with a confirmation, since the control goes off; "→ back to automatic" switches it on again). The operating mode (comfort, basement, timed) is set on the unit and only shown.
 - Planned: import of the SD logger – see [docs/PLAN.md](docs/PLAN.md) (German)
 
 ## Hinweis / Disclaimer

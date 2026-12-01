@@ -96,6 +96,18 @@ Alle Auswertungen entstehen im Backend als Entitäten/Statistiken – sie sind d
 8. Optional: MQTT-Modus.
 9. v1.0; optional Antrag auf Aufnahme in den Katalog (hacs/default).
 
+## Weg zu v1.0
+
+- **v0.1.0b5** (01.12.2026) ist die letzte Funktionsänderung vor 1.0.
+- **Beobachtungswoche 01.–08.12.2026** – geprüft wird am Ende:
+  - HA-Log ohne Fehler/Warnungen von `bayernluft`
+  - WebSocket über Tage stabil, auch nach HA-Neustarts/-Updates und WLAN-Aussetzern
+  - Summen (Wasser, Wärme) und gelernte Volumenströme überstehen Neustarts
+  - Volumenstrom für Stufe 4 gelernt, Wärme-Tageswerte plausibel
+  - Panel und Karte zeigen mit mehreren Tagen Daten sinnvolle Diagramme
+- **Vor 1.0 klären:** manuelle Einzelwerte (Zu-/Abluft, Frostschutz-Lüfter) am Gerät testen oder als „experimentell“ kennzeichnen; Passwort/HTTPS mit Testpasswort prüfen oder als „ungetestet“ kennzeichnen.
+- **Danach v1.0.0**; SD-Logger-Import als v1.1, sobald eine Karte im Gerät steckt. Optional: Antrag auf Aufnahme in den Marketplace-Katalog (hacs/default).
+
 ## Offene Punkte
 
 - HA 2026.11 braucht Python ≥ 3.14.2 (lokal nur 3.13) → HA-Tests nur in GitHub Actions. `pytest-homeassistant-custom-component` gibt es bisher nur bis HA 2026.10.4 (0.13.375); der Code nutzt deshalb nur APIs, die es in 2026.10 und 2026.11 gibt (`async_setup_entry` gibt `True` zurück, `async_unload_platforms`). Sobald das Plugin 2026.11 kennt: hochziehen.

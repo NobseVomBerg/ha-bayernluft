@@ -3,7 +3,7 @@
 [![Validate](https://github.com/NobseVomBerg/ha-bayernluft/actions/workflows/validate.yml/badge.svg)](https://github.com/NobseVomBerg/ha-bayernluft/actions/workflows/validate.yml)
 [![Tests](https://github.com/NobseVomBerg/ha-bayernluft/actions/workflows/tests.yml/badge.svg)](https://github.com/NobseVomBerg/ha-bayernluft/actions/workflows/tests.yml)
 [![Release](https://img.shields.io/github/v/release/NobseVomBerg/ha-bayernluft?include_prereleases&sort=semver)](https://github.com/NobseVomBerg/ha-bayernluft/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 > **Status: Beta** – v1.0 nach einer Woche Alltagsbetrieb / v1.0 after a week of everyday use.
 

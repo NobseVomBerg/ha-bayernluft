@@ -62,7 +62,7 @@ Bewusst **nicht** angeboten: Vorlagen-Import, Parameter, Passwort, Datei-Browser
 
 Sidebar-Eintrag „Bayernluft“, Web Component ohne Build-Schritt, Texte DE/EN nach HA-Sprache. Daten über die HA-WebSocket-API (`recorder/statistics_during_period`, eigene Befehle `bayernluft/...`), HA-eigene Karten über die Card-Helpers, eigene Diagramme als SVG.
 
-Ansichten: **Übersicht** (alle Geräte, Live-Schema) · **Verlauf** (Temperaturen, Feuchte, Stufen) · **Auswertung** (WRG über Außentemperatur, Wasser je Tag/Monat, Wärme, Stufenverteilung) · **Betriebsstunden** · **Logger** (SD-Import, CSV-Download) · **Gerät** (Firmware, Infos, Link zur Geräteoberfläche).
+Ansichten: **Übersicht** (alle Geräte, Live-Schema) · **Verlauf** (Temperaturen, Feuchte, Stufen) · **Auswertung** (WRG über Außentemperatur, Wasser je Tag/Monat, Wärme, Stufenverteilung) · **Logger** (SD-Import, CSV-Download) · **Gerät** (Firmware, Infos, Link zur Geräteoberfläche, Betriebsstunden je Stufe als kompakte Liste – eigener Tab am 02.12.2026 auf Wunsch des Besitzers entfernt).
 
 Alle Auswertungen entstehen im Backend als Entitäten/Statistiken – sie sind damit auch in normalen Dashboards und Automationen nutzbar.
 

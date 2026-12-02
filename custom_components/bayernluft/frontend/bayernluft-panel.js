@@ -13,7 +13,6 @@ const TEXT = {
       overview: "Übersicht",
       history: "Verlauf",
       analysis: "Auswertung",
-      hours: "Betriebsstunden",
       device: "Gerät",
     },
     loading: "Lade …",
@@ -76,7 +75,6 @@ const TEXT = {
     hoursTotal: "Gesamt",
     hoursNote: "Der Zähler läuft im Gerät seit dem Update auf die WSCR-Firmware.",
     hoursMissing: "Diese Firmware liefert keine Betriebsstunden.",
-    share: "Anteil",
     hoursUnit: "h",
     deviceInfo: "Gerät",
     name: "Name",
@@ -111,7 +109,6 @@ const TEXT = {
       overview: "Overview",
       history: "History",
       analysis: "Analysis",
-      hours: "Operating hours",
       device: "Device",
     },
     loading: "Loading …",
@@ -174,7 +171,6 @@ const TEXT = {
     hoursTotal: "Total",
     hoursNote: "The unit counts since the update to the WSCR firmware.",
     hoursMissing: "This firmware does not report operating hours.",
-    share: "Share",
     hoursUnit: "h",
     deviceInfo: "Device",
     name: "Name",
@@ -206,7 +202,7 @@ const TEXT = {
   },
 };
 
-const TABS = ["overview", "history", "analysis", "hours", "device"];
+const TABS = ["overview", "history", "analysis", "device"];
 const FLAG_KEYS = ["frost_risk", "frost_protection", "defrost", "timer", "cross_ventilation", "landlord_mode"];
 // Reference palette (validated): series blue and orange, light / dark steps.
 const COLORS = {
@@ -326,7 +322,7 @@ class BayernluftPanel extends HTMLElement {
       this._error = null;
       if (this._deviceIndex >= this._devices.length) this._deviceIndex = 0;
       if (firstLoad) this._build();
-      else if (this._tab === "hours" || this._tab === "device") this._build();
+      else if (this._tab === "device") this._build();
       else this._updateLive();
     } catch (err) {
       this._error = err?.message || String(err);
@@ -435,7 +431,6 @@ class BayernluftPanel extends HTMLElement {
       overview: () => this._buildOverview(main),
       history: () => this._buildHistory(main),
       analysis: () => this._buildAnalysis(main),
-      hours: () => this._buildHours(main),
       device: () => this._buildDevice(main),
     };
     builders[this._tab]();
@@ -966,70 +961,6 @@ class BayernluftPanel extends HTMLElement {
     return card;
   }
 
-  // --- operating hours ---------------------------------------------------------------------
-
-  _buildHours(main) {
-    const t = this._t;
-    const device = this._device;
-    const minutes = device.operating_minutes;
-    const card = document.createElement("div");
-    card.className = "card chart";
-    card.innerHTML = `<h3>${esc(t.hoursTitle)}</h3>`;
-    main.append(card);
-    if (!minutes) {
-      card.insertAdjacentHTML("beforeend", `<p class="muted">${esc(t.hoursMissing)}</p>`);
-      return;
-    }
-    const stages = Array.from({ length: 10 }, (_, i) => ({ stage: i + 1, hours: (minutes[String(i + 1)] || 0) / 60 }));
-    const total = stages.reduce((a, s) => a + s.hours, 0);
-    card.insertAdjacentHTML(
-      "beforeend",
-      `<div class="stat-value">${this._num(total, 1)} ${t.hoursUnit} <span class="muted small">${esc(t.hoursTotal)}</span></div>`,
-    );
-    const width = 560;
-    const rowHeight = 26;
-    const pad = { left: 64, right: 110, top: 6 };
-    const height = pad.top + stages.length * rowHeight + 6;
-    const max = Math.max(1, ...stages.map((s) => s.hours));
-    const svg = this._svg(width, height, t.hoursTitle);
-    const color = this._colors.blue;
-    stages.forEach((s, i) => {
-      const y = pad.top + i * rowHeight;
-      this._text(svg, pad.left - 8, y + rowHeight / 2 + 4, `${t.stage} ${s.stage}`, "end");
-      const w = (s.hours / max) * (width - pad.left - pad.right);
-      if (w > 0.5) {
-        const path = document.createElementNS(svgNs, "path");
-        path.setAttribute("d", this._hBarPath(pad.left, y + (rowHeight - 14) / 2, w, 14));
-        path.setAttribute("fill", color);
-        svg.append(path);
-      }
-      const share = total ? (s.hours / total) * 100 : 0;
-      this._text(
-        svg,
-        pad.left + w + 8,
-        y + rowHeight / 2 + 4,
-        `${this._num(s.hours, 1)} ${t.hoursUnit} · ${this._num(share, 0)} %`,
-        "start",
-      );
-    });
-    card.append(this._chartWrap(svg));
-    card.insertAdjacentHTML(
-      "beforeend",
-      `<p class="muted small">${esc(t.hoursNote)}</p>
-      <details><summary>${esc(t.table)}</summary><table><tr><th>${esc(t.stage)}</th><th>${esc(t.hoursUnit)}</th><th>${esc(
-        t.share,
-      )}</th></tr>${stages
-        .map(
-          (s) =>
-            `<tr><td>${s.stage}</td><td>${this._num(s.hours, 2)}</td><td>${this._num(
-              total ? (s.hours / total) * 100 : 0,
-              1,
-            )} %</td></tr>`,
-        )
-        .join("")}</table></details>`,
-    );
-  }
-
   // --- device ----------------------------------------------------------------------------
 
   _buildDevice(main) {
@@ -1083,8 +1014,37 @@ class BayernluftPanel extends HTMLElement {
           }
           <p class="muted small">${esc(t.flowNote)}</p>
         </div>
+        ${this._hoursCard(device)}
       </div>`,
     );
+  }
+
+  // Run time per stage: one compact list with a bar per stage (no extra chart or table).
+  _hoursCard(device) {
+    const t = this._t;
+    const minutes = device.operating_minutes;
+    if (!minutes) return `<div class="card"><h3>${esc(t.hoursTitle)}</h3><p class="muted">${esc(t.hoursMissing)}</p></div>`;
+    const stages = Array.from({ length: 10 }, (_, i) => ({ stage: i + 1, hours: (minutes[String(i + 1)] || 0) / 60 }));
+    const total = stages.reduce((sum, s) => sum + s.hours, 0);
+    const max = Math.max(...stages.map((s) => s.hours)) || 1;
+    const color = this._colors.blue;
+    const rows = stages
+      .map(
+        (s) => `<tr>
+          <th scope="row">${esc(t.stage)} ${s.stage}</th>
+          <td class="bar">${s.hours > 0 ? `<span style="width:${((s.hours / max) * 100).toFixed(1)}%;background:${color}"></span>` : ""}</td>
+          <td class="num">${this._num(s.hours, 1)} ${esc(t.hoursUnit)}</td>
+          <td class="num muted">${total ? this._num((s.hours / total) * 100, 0) : "0"} %</td>
+        </tr>`,
+      )
+      .join("");
+    return `<div class="card">
+      <h3>${esc(t.hoursTitle)}</h3>
+      <table class="hours">${rows}
+        <tr class="sum"><th scope="row">${esc(t.hoursTotal)}</th><td></td><td class="num">${this._num(total, 1)} ${esc(t.hoursUnit)}</td><td></td></tr>
+      </table>
+      <p class="muted small">${esc(t.hoursNote)}</p>
+    </div>`;
   }
 
   // --- SVG helpers ----------------------------------------------------------------------
@@ -1142,12 +1102,6 @@ class BayernluftPanel extends HTMLElement {
       return `M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h} Z`;
     }
     return `M${x},${y} V${y + h - r} Q${x},${y + h} ${x + r},${y + h} H${x + w - r} Q${x + w},${y + h} ${x + w},${y + h - r} V${y} Z`;
-  }
-
-  // Horizontal bar, rounded at the right (data) end.
-  _hBarPath(x, y, w, h) {
-    const r = Math.min(4, h / 2, w);
-    return `M${x},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h - r} Q${x + w},${y + h} ${x + w - r},${y + h} H${x} Z`;
   }
 }
 
@@ -1214,6 +1168,13 @@ const STYLE = `
   table { border-collapse: collapse; }
   table.info th { text-align: left; font-weight: 400; color: var(--secondary-text-color); padding: 3px 12px 3px 0; }
   table.info td { padding: 3px 0; }
+  table.hours { width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  table.hours th { text-align: left; font-weight: 400; color: var(--secondary-text-color); white-space: nowrap; padding: 2px 10px 2px 0; }
+  table.hours td { padding: 2px 0 2px 10px; }
+  table.hours td.bar { width: 100%; padding-left: 0; }
+  table.hours td.bar span { display: block; height: 8px; min-width: 2px; border-radius: 0 4px 4px 0; }
+  table.hours td.num { text-align: right; white-space: nowrap; }
+  table.hours tr.sum th, table.hours tr.sum td { border-top: 1px solid var(--divider-color); padding-top: 4px; color: var(--primary-text-color); font-weight: 500; }
   details table th, details table td { padding: 2px 10px 2px 0; text-align: left; font-variant-numeric: tabular-nums; }
   .links a { color: var(--primary-color); }
 `;

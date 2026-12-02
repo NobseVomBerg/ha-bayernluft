@@ -105,7 +105,7 @@ Alle Auswertungen entstehen im Backend als Entitäten/Statistiken – sie sind d
   - Summen (Wasser, Wärme) und gelernte Volumenströme überstehen Neustarts
   - Volumenstrom für Stufe 4 gelernt, Wärme-Tageswerte plausibel
   - Panel und Karte zeigen mit mehreren Tagen Daten sinnvolle Diagramme
-- **Vor 1.0 klären:** Frostschutz-Lüfter (`speedFrM`) am Gerät testen oder als „experimentell“ kennzeichnen (Zu-/Abluft getrennt: ✅ 01.12.2026); Passwort/HTTPS mit Testpasswort prüfen oder als „ungetestet“ kennzeichnen.
+- **Vor 1.0 klären:** Frostschutz-Lüfter (`speedFrM`): Befehl ✅ 02.12.2026, Wirkung der Beimischung bei Frost noch zu beobachten (Winter-Einschub prüfen); Zu-/Abluft getrennt: ✅ 01.12.2026; Passwort/HTTPS mit Testpasswort prüfen oder als „ungetestet“ kennzeichnen.
 - **Danach v1.0.0**; SD-Logger-Import als v1.1, sobald eine Karte im Gerät steckt. Optional: Antrag auf Aufnahme in den Marketplace-Katalog (hacs/default).
 
 ## Offene Punkte

@@ -31,3 +31,10 @@ Anlass: Der Besitzer will einen leichten Überdruck (Zuluft > Abluft), im Raum s
 - In diesem Zustand sind Feuchteautomatik **und Frostschutz** aus. Frostschutz des Geräts laut Einstellungen: ein ab −1 °C, aus ab +1 °C Außenluft.
 - Die Firmware kennt keinen Dauer-Überdruck: Querlüftung (Zuluft-Modus) ist ein Sommer-Bypass und unter 5 °C außen gesperrt; **AutoAdapt** gleicht Asymmetrie aus und darf laut Gerätehilfe *keinesfalls* mit einer raumluftabhängigen Feuerstätte aktiviert werden (hier aus, Stand 30.11.2026).
 - Bei Feuerstätte im Raum nie Abluft > Zuluft (Unterdruck kann Abgas zurückziehen).
+
+## Frostschutz-Lüfter bei Regelung aus (02.12.2026)
+
+- 07:21–07:22, mit OK des Besitzers; Ausgangslage: Regelung aus, Zuluft 10 / Abluft 8, Frostschutz 0, Frischluft 3,5 °C.
+- `antifreeze-10` (`speedFrM=10`): Speed_AntiFreeze nach < 4 s auf 10, über 50 s stabil (alle 10 s gelesen). Danach `antifreeze-0`: zurück auf 0. ✅ Befehl wirkt.
+- Die Temperatur am Frischluft-Eintritt blieb dabei konstant bei 3,5 °C. Mögliche Gründe: Stellwert 10 von 50 zu klein oder zu kurz – oder der **geschlossene Sommer-Einschub** steckt statt des Winter-Einschubs (mit Fenster und weißem Vlies). Ohne Winter-Einschub kann der Frostschutz-Lüfter keine Raumluft beimischen (gilt auch für den geräteeigenen Frostschutz). Vom Besitzer zu prüfen.
+- Die Frostschutz-Übernahme der Integration (0.1.10) arbeitet mit genau diesem Befehl; ihr Notfall (volle Stellung 10 min ohne Wirkung → Regelung wieder ein) greift auch, wenn die Beimischung nicht wirkt.

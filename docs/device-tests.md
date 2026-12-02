@@ -38,3 +38,10 @@ Anlass: Der Besitzer will einen leichten Überdruck (Zuluft > Abluft), im Raum s
 - `antifreeze-10` (`speedFrM=10`): Speed_AntiFreeze nach < 4 s auf 10, über 50 s stabil (alle 10 s gelesen). Danach `antifreeze-0`: zurück auf 0. ✅ Befehl wirkt.
 - Die Temperatur am Frischluft-Eintritt blieb dabei konstant bei 3,5 °C. Mögliche Gründe: Stellwert 10 von 50 zu klein oder zu kurz – oder der **geschlossene Sommer-Einschub** steckt statt des Winter-Einschubs (mit Fenster und weißem Vlies). Ohne Winter-Einschub kann der Frostschutz-Lüfter keine Raumluft beimischen (gilt auch für den geräteeigenen Frostschutz). **Ergebnis:** Es steckte der geschlossene Sommer-Einschub; der Besitzer hat am 02.12.2026 den Winter-Einschub eingesetzt.
 - Die Frostschutz-Übernahme der Integration (0.1.10) arbeitet mit genau diesem Befehl; ihr Notfall (volle Stellung 10 min ohne Wirkung → Regelung wieder ein) greift auch, wenn die Beimischung nicht wirkt.
+
+## Frostschutz-Beimischung mit Winter-Einschub (02.12.2026)
+
+- 07:48–07:50, mit OK des Besitzers; Regelung aus, Zuluft 10 / Abluft 8, Winter-Einschub eingesetzt, Frischluft vorher 3,6 °C.
+- `antifreeze-30` gesendet. Die Frostschutz-Übernahme der Integration (0.1.10) hat den Wert sofort auf 25 und danach jede Minute um 5 gesenkt (25 → 20 → 15 …), weil die Eintrittsluft über +1 °C lag – so wie vorgesehen.
+- Wirkung: Die Temperatur am Frischluft-Eintritt (bei laufendem Frostschutz-Lüfter = Mischluft) stieg von 3,6 auf 4,5 °C bei Stellwert 20–25. Die Beimischung wirkt; mit Sommer-Einschub war vorher keine Änderung zu sehen.
+- Bei echtem Frost (unter −1 °C) steht der Praxistest der Regelung noch aus.

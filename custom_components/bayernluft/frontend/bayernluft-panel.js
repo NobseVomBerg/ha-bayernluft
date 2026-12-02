@@ -91,6 +91,7 @@ const TEXT = {
     firmwareLatest: "Neueste Firmware",
     hardware: "Hardware",
     webInterface: "Weboberfläche öffnen",
+    webSettings: "Weitere Einstellungen (z. B. Betriebsart, Kindersicherung, Rauchgasthermostat) in der Weboberfläche.",
     haDevice: "Gerät in Home Assistant",
     humiditySensors: "Feuchtefühler",
     yes: "ja",
@@ -195,6 +196,7 @@ const TEXT = {
     firmwareLatest: "Newest firmware",
     hardware: "Hardware",
     webInterface: "Open web interface",
+    webSettings: "More settings (e.g. operating mode, child lock, flue-gas thermostat) in the web interface.",
     haDevice: "Device in Home Assistant",
     humiditySensors: "Humidity sensors",
     yes: "yes",
@@ -1070,6 +1072,7 @@ class BayernluftPanel extends HTMLElement {
             <a href="${esc(device.configuration_url)}" target="_blank" rel="noreferrer">${esc(t.webInterface)}</a>
             ${device.device_id ? ` · <a href="/config/devices/device/${esc(device.device_id)}">${esc(t.haDevice)}</a>` : ""}
           </p>
+          <p class="muted small">${esc(t.webSettings)}</p>
         </div>
         <div class="card">
           <h3>${esc(t.connectionTitle)}</h3>

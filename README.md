@@ -10,12 +10,26 @@
 Custom Integration für BAYERNLÜFTER-Lüftungsgeräte mit WLAN – lokal, ohne Cloud.
 Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no cloud.
 
-<p>
-  <img src="docs/images/card-de.png" alt="Dashboard-Karte (hell, Deutsch) / dashboard card (light, German)" width="270">
-  <img src="docs/images/panel-analysis-en.png" alt="Panel: Auswertung (dunkel, Englisch) / panel: analysis (dark, English)" width="300">
-  <img src="docs/images/panel-device-de.png" alt="Panel: Gerät mit Betriebsstunden (hell, Deutsch) / panel: device with operating hours (light, German)" width="290">
-</p>
-<sub>Dashboard-Karte, Panel-Auswertung, Panel-Gerät mit Betriebsstunden – Abbildungen mit Testdaten / dashboard card, panel analysis, panel device page with operating hours – screenshots with test data.</sub>
+## Ansichten / Screenshots
+
+<sub>Alle Abbildungen mit Testdaten, hell oder dunkel passend zur eigenen GitHub-Darstellung / all screenshots with test data, light or dark to match your GitHub theme.</sub>
+
+### Dashboard-Karte / Dashboard card
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/card-dark.png"><img src="docs/images/card-light.png" alt="Dashboard-Karte mit Ein/Aus, Timer, Stufenleisten für Zu- und Abluft, Klammer, Auto und Temperaturverlauf / dashboard card" width="420"></picture>
+
+### Seitenleisten-Panel / Sidebar panel
+
+<table>
+  <tr>
+    <td align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-overview-dark.png"><img src="docs/images/panel-overview-light.png" alt="Panel: Übersicht mit Luftstrom-Grafik und Bedienung / panel: overview" width="420"></picture><br><sub>Übersicht / Overview</sub></td>
+    <td align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-history-dark.jpg"><img src="docs/images/panel-history-light.jpg" alt="Panel: Verlauf / panel: history" width="420"></picture><br><sub>Verlauf / History</sub></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-analysis-dark.jpg"><img src="docs/images/panel-analysis-light.jpg" alt="Panel: Auswertung / panel: analysis" width="420"></picture><br><sub>Auswertung / Analysis</sub></td>
+    <td align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-device-dark.jpg"><img src="docs/images/panel-device-light.jpg" alt="Panel: Gerät mit Betriebsstunden / panel: device" width="420"></picture><br><sub>Gerät / Device</sub></td>
+  </tr>
+</table>
 
 ## Deutsch
 

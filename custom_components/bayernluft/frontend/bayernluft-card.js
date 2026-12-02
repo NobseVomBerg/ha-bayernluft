@@ -530,8 +530,11 @@ class BayernluftCard extends HTMLElement {
     const t = this._t;
     const state = this._state("system_mode", "select");
     const options = state?.attributes?.options || [];
-    const label = (option) =>
-      (state && this._hass.formatEntityState?.(state, option)) || t.modes[option] || option;
+    const label = (option) => {
+      // without a translation HA returns the raw option ("comfort"); then use our own text
+      const formatted = state && this._hass.formatEntityState?.(state, option);
+      return formatted && formatted !== option ? formatted : t.modes[option] || option;
+    };
     const signature = options.join("|");
     if (select.dataset.options !== signature) {
       select.innerHTML = options.map((o) => `<option value="${cardEsc(o)}">${cardEsc(label(o))}</option>`).join("");

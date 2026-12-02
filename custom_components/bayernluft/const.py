@@ -28,6 +28,7 @@ CONF_FIRMWARE_CHECK: Final = "firmware_check"
 CONF_SHOW_PANEL: Final = "show_panel"
 CONF_FROST_GUARD: Final = "frost_guard"
 CONF_FIREPLACE: Final = "fireplace_in_room"
+CONF_ROOM_MIN_TEMP: Final = "room_min_temperature"
 
 DEFAULT_MEASUREMENT_INTERVAL: Final = 30
 DEFAULT_POLL_INTERVAL: Final = 30
@@ -37,12 +38,12 @@ DEFAULT_FIRMWARE_CHECK: Final = False
 DEFAULT_SHOW_PANEL: Final = True
 DEFAULT_FROST_GUARD: Final = True
 DEFAULT_FIREPLACE: Final = False
+DEFAULT_ROOM_MIN_TEMP: Final = 10.0  # °C extract (room) air; 0 = off
 
 # Split operation (supply and extract set apart) needs the unit control off,
-# which also stops the unit's frost protection (factory setting: on at -1 °C).
-# The frost guard switches the control back on at this outdoor temperature.
-FROST_GUARD_BELOW: Final = 1.0  # °C outdoor air
-FROST_GUARD_RETRY: Final = 60  # seconds between attempts
+# which also stops the unit's frost protection. With CONF_FROST_GUARD on (the
+# default) the integration takes it over, see pybayernluft/frost.py.
+ROOM_TOO_COLD_HYSTERESIS: Final = 1.0  # K before the room warning re-arms
 
 SERVICE_SET_SPLIT_STAGES: Final = "set_split_stages"
 ATTR_SUPPLY: Final = "supply"

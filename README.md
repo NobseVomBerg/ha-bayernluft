@@ -39,8 +39,9 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 - Messwerte höchstens alle 30 s an Home Assistant (einstellbar), Zustandswechsel sofort
 - Diagnose-Download ohne MAC, IP und Gerätenamen
 - Steuerung: Ein/Aus, Stufe, Automatik, Timer
-- **Zu- und Abluft getrennt** (z. B. leichter Überdruck: Zuluft über Abluft) – in der Karte mit −/+ oder per Aktion `bayernluft.set_split_stages`. Das Gerät nimmt getrennte Stufen nur bei **ausgeschalteter Geräteregelung** an; dann laufen weder Feuchteautomatik noch **Frostschutz**. Darum:
-  - **Frostwächter** (Option, Standard an): ab 1 °C Außenluft keine getrennten Stufen, und die Regelung wird wieder eingeschaltet (mit Benachrichtigung)
+- **Zu- und Abluft getrennt** (z. B. leichter Überdruck: Zuluft über Abluft) – in der Karte mit zwei Stufenleisten oder per Aktion `bayernluft.set_split_stages`. Das Gerät nimmt getrennte Stufen nur bei **ausgeschalteter Geräteregelung** an; dann laufen weder Feuchteautomatik noch sein **Frostschutz**. Darum:
+  - **Frostschutz-Übernahme** (Option, Standard an): Die Integration fährt den Frostschutz-Lüfter wie das Gerät – ab −1 °C am Frischluft-Eintritt in 5er-Schritten bis 50, ab +1 °C wieder herunter. Reicht auch der volle Frostschutz 10 Minuten nicht, schaltet sie die Geräteregelung wieder ein (mit Benachrichtigung). So bleiben Lüftung und Überdruck auch bei Frost möglich
+  - **Warnung „Raum zu kalt“** (Option, Standard 10 °C, 0 = aus): Binärsensor und Benachrichtigung, wenn die Raumluft (Ablufttemperatur) darunter fällt – z. B. für Wasserleitungen an Außenwänden
   - **Feuerstätte im Raum** (Option, Standard aus): Abluft nie über Zuluft – für raumluftabhängige Heizungen/Öfen, bei denen Unterdruck Abgas in den Raum ziehen kann. Dann auch AutoAdapt am Gerät aus lassen (Herstellervorgabe)
   - Einzelregler Zu-/Abluft/Frostschutz-Lüfter als Entitäten (standardmäßig deaktiviert, gleiche Schutzregeln)
 - Auswertungen: Wasser ausgelüftet (L), gelernter Volumenstrom, zurückgewonnene Wärme (Schätzung), optional Firmware-Anzeige
@@ -52,12 +53,13 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
   hours: 24            # Zeitraum der Temperaturgrafik: 6, 12, 24 oder 48
   show_graph: true
   show_humidity: true
-  show_controls: true  # Bedienung: Ein/Aus, Stufe A/1–10, Timer +1 h, Zu-/Abluft −/+
+  show_controls: true  # Bedienung: Ein/Aus, Timer, Stufenleisten Zu-/Abluft, Klammer, Auto
+  show_heat_recovery: true
   show_name: true      # Gerätename in der Kopfzeile
   # device: <Eintrags-ID>   # optional, sonst das erste Gerät
   ```
 
-  Im Karten-Editor steht sie unter **„Karte hinzufügen“ → Reiter „Nach Karte“** (Suche „Bayernluft“). Bedienung: **A** gibt die Automatik frei, **1–10** stellt eine feste Stufe für Zu- und Abluft ein, **Ein/Aus** schaltet die Geräteregelung (Ausschalten mit zweitem Tippen, weil dabei auch der Frostschutz ausgeht), **+1 h** startet bzw. verlängert den Timer, **−/+** neben Zu- und Abluft stellt beide getrennt ein (beim ersten Mal mit Bestätigung, weil die Regelung ausgeht; „→ zur Automatik“ schaltet sie wieder ein). Die Betriebsart (Behaglichkeits-, Keller-, zeitgesteuerter Modus) wird am Gerät eingestellt und nur angezeigt.
+  Im Karten-Editor steht sie unter **„Karte hinzufügen“ → Reiter „Nach Karte“** (Suche „Bayernluft“). Bedienung: oben **Ein/Aus** (Ausschalten mit zweitem Tippen) und **+1 h** (Timer); darunter je eine **Stufenleiste 1–10 für Zu- und Abluft**. Rechts verbindet eine **Klammer** die beiden Leisten: geschlossen setzt ein Tipp beide Lüfter auf die Stufe, geöffnet stellt jede Leiste nur ihren Lüfter (beim ersten Mal mit Bestätigung, weil die Geräteregelung ausgeht); ein Tipp auf die offene Klammer setzt beide wieder auf die Zuluftstufe. **Auto** gibt die Automatik frei und schließt die Klammer. In schmalen Karten stehen Klammer und Auto als Knöpfe unter den Leisten. Die Betriebsart (Behaglichkeits-, Keller-, zeitgesteuerter Modus) wird am Gerät eingestellt und nur angezeigt.
 
 - Geplant: Import des SD-Loggers – siehe [docs/PLAN.md](docs/PLAN.md)
 
@@ -88,13 +90,14 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 - Measured values reach Home Assistant at most every 30 s (configurable), changes of state at once
 - Diagnostics download without MAC, IP and device name
 - Control: on/off, stage, automatic, timer
-- **Supply and extract apart** (e.g. slight overpressure: supply above extract) – in the card with −/+ or with the action `bayernluft.set_split_stages`. The unit takes separate stages only while its **control is off**; then neither the humidity automatic nor the **frost protection** runs. Hence:
-  - **Frost guard** (option, on by default): no separate stages at 1 °C outdoor air or below, and the control is switched back on (with a notification)
+- **Supply and extract apart** (e.g. slight overpressure: supply above extract) – in the card with two stage bars or with the action `bayernluft.set_split_stages`. The unit takes separate stages only while its **control is off**; then neither the humidity automatic nor its **frost protection** runs. Hence:
+  - **Frost protection takeover** (option, on by default): the integration runs the frost-protection fan like the unit – from −1 °C at the fresh-air inlet in steps of 5 up to 50, down again from +1 °C. If even the full frost protection is not enough for 10 minutes, it switches the unit control back on (with a notification). Ventilation and overpressure stay possible in frost
+  - **"Room too cold" warning** (option, 10 °C by default, 0 = off): binary sensor and notification when the room air (extract air temperature) drops below – e.g. for water pipes near outer walls
   - **Fireplace in the room** (option, off by default): extract never above supply – for open-flue heaters/stoves where underpressure can draw flue gas into the room. Then also leave AutoAdapt off on the unit (manufacturer's rule)
   - Single supply/extract/frost-fan values as entities (disabled by default, same guards)
 - Analytics: water removed (L), learned air flow, recovered heat (estimate), optional firmware display
 - **Sidebar panel "Bayernluft"** with overview (air-flow diagram with all readings, plus the same controls as the card), history, analysis and device (info, connection, learned air flow, operating hours per stage; can be switched off in the options)
-- **Dashboard card** for any dashboard – loaded automatically, in the card picker under **Add card → "By card"** as "Bayernluft" (`type: custom:bayernluft-card`, options as above). Controls: **A** releases the automatic, **1–10** sets a fixed stage for supply and extract, **on/off** switches the unit control (switching off needs a second tap, since it also stops the frost protection), **+1 h** starts or extends the timer, **−/+** next to supply and extract sets them apart (first time with a confirmation, since the control goes off; "→ back to automatic" switches it on again). The operating mode (comfort, basement, timed) is set on the unit and only shown.
+- **Dashboard card** for any dashboard – loaded automatically, in the card picker under **Add card → "By card"** as "Bayernluft" (`type: custom:bayernluft-card`, options as above). Controls: **on/off** (switching off needs a second tap) and **+1 h** (timer) at the top; below, one **stage bar 1–10 each for supply and extract**. A **bracket** on the right links the bars: closed, a tap sets both fans; open, each bar sets only its fan (first time with a confirmation, since the unit control goes off); a tap on the open bracket sets both to the supply stage again. **Auto** releases the automatic and closes the bracket. In narrow cards bracket and Auto become buttons below the bars. The operating mode (comfort, basement, timed) is set on the unit and only shown.
 - Planned: import of the SD logger – see [docs/PLAN.md](docs/PLAN.md) (German)
 
 ## Hinweis / Disclaimer

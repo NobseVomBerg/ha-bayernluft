@@ -45,6 +45,8 @@ const TEXT = {
       cross_ventilation: "Querlüftung",
       landlord_mode: "Vermietermodus",
       frost_risk: "Frostrisiko: Regelung aus",
+      frost_takeover: "Frostschutz durch Home Assistant",
+      room_too_cold: "Raum zu kalt",
     },
     connection: { websocket: "Live", polling: "Abfrage (HTTP)", offline: "Offline", connecting: "Verbinde" },
     timer: "Timer +1 h",
@@ -147,6 +149,8 @@ const TEXT = {
       cross_ventilation: "Cross ventilation",
       landlord_mode: "Landlord mode",
       frost_risk: "Frost risk: unit control off",
+      frost_takeover: "Frost protection by Home Assistant",
+      room_too_cold: "Room too cold",
     },
     connection: { websocket: "Live", polling: "Polling (HTTP)", offline: "Offline", connecting: "Connecting" },
     timer: "Timer +1 h",
@@ -215,7 +219,8 @@ const TEXT = {
 };
 
 const TABS = ["overview", "history", "analysis", "device"];
-const FLAG_KEYS = ["frost_risk", "frost_protection", "defrost", "timer", "cross_ventilation", "landlord_mode"];
+const FLAG_KEYS = ["room_too_cold", "frost_risk", "frost_protection", "frost_takeover", "defrost", "timer", "cross_ventilation", "landlord_mode"];
+const WARN_FLAGS = ["room_too_cold", "frost_risk"];
 // Reference palette (validated): series blue and orange, light / dark steps.
 const COLORS = {
   light: { blue: "#2a78d6", orange: "#eb6834", red: "#e34948", green: "#1baf7a" },
@@ -495,8 +500,12 @@ class BayernluftPanel extends HTMLElement {
           ? active
               .map(
                 (key) =>
-                  `<span class="chip ${key === "frost_risk" ? "warn" : ""}">${
-                    key === "frost_risk" ? '<ha-icon icon="mdi:snowflake-alert"></ha-icon>' : ""
+                  `<span class="chip ${WARN_FLAGS.includes(key) ? "warn" : ""}">${
+                    key === "frost_risk"
+                      ? '<ha-icon icon="mdi:snowflake-alert"></ha-icon>'
+                      : key === "room_too_cold"
+                        ? '<ha-icon icon="mdi:home-thermometer-outline"></ha-icon>'
+                        : ""
                   }${esc(t.flags[key])}</span>`,
               )
               .join("")

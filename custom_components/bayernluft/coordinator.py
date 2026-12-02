@@ -31,10 +31,9 @@ from .const import (
     DEFAULT_USE_WEBSOCKET,
     DOMAIN,
     FIRMWARE_UPDATE_INTERVAL,
-    FROST_GUARD_BELOW,
-    FROST_GUARD_RETRY,
     HOURS_UPDATE_INTERVAL,
     LOGGER,
+    ROOM_TOO_COLD_HYSTERESIS,
     STORAGE_VERSION,
 )
 from .pybayernluft import (
@@ -49,25 +48,43 @@ from .pybayernluft import (
 )
 from .pybayernluft.analytics import Analytics
 from .pybayernluft.firmware import async_get_latest_firmware
-from .split import frost_guard_enabled, needs_frost_guard
+from .pybayernluft.frost import FrostControl, FrostStep
+from .split import frost_takeover_enabled, room_min_temperature
 
 type BayernluftConfigEntry = ConfigEntry[BayernluftRuntimeData]
 
-FROST_GUARD_TEXT = {
-    "de": (
-        "Bayernlüfter: Frostwächter",
-        "Die Außenluft hat {temperature} °C. Zu- und Abluft liefen getrennt, also ohne "
-        "Frostschutz – der Frostwächter hat die Geräteregelung von {name} wieder "
-        "eingeschaltet (Automatik mit Frostschutz). Getrennte Stufen gehen wieder, "
-        "sobald es draußen wärmer als {limit} °C ist.",
-    ),
-    "en": (
-        "Bayernlüfter: frost guard",
-        "The outdoor air is at {temperature} °C. Supply and extract ran apart, i.e. "
-        "without frost protection – the frost guard switched the control of {name} back "
-        "on (automatic with frost protection). Separate stages work again once it is "
-        "warmer than {limit} °C outside.",
-    ),
+NOTIFICATIONS = {
+    "frost_emergency": {
+        "de": (
+            "Bayernlüfter: Frostschutz",
+            "Bei {name} reichte auch der volle Frostschutz-Lüfter nicht: Die Luft am "
+            "Frischluft-Eintritt blieb bei {temperature} °C. Die Integration hat die "
+            "Geräteregelung wieder eingeschaltet – das Gerät schützt seinen Wärmetauscher "
+            "jetzt selbst (Automatik, Zu- und Abluft wieder gleich). Getrennte Stufen lassen "
+            "sich danach wieder einstellen.",
+        ),
+        "en": (
+            "Bayernlüfter: frost protection",
+            "On {name} even the full frost-protection fan was not enough: the air at the "
+            "fresh-air inlet stayed at {temperature} °C. The integration switched the unit "
+            "control back on – the unit now protects its heat exchanger itself (automatic, "
+            "supply and extract equal again). Separate stages can be set again afterwards.",
+        ),
+    },
+    "room_too_cold": {
+        "de": (
+            "Bayernlüfter: Raum zu kalt",
+            "Die Raumluft bei {name} (Abluft) hat nur noch {temperature} °C, die Warnschwelle "
+            "ist {limit} °C. Wasserleitungen an Außenwänden können einfrieren – bitte heizen "
+            "oder die Lüftung verringern.",
+        ),
+        "en": (
+            "Bayernlüfter: room too cold",
+            "The room air at {name} (extract air) is down to {temperature} °C, the warning "
+            "threshold is {limit} °C. Water pipes near outer walls can freeze – heat the room "
+            "or ventilate less.",
+        ),
+    },
 }
 
 # Values whose change is passed on immediately.
@@ -144,8 +161,11 @@ class BayernluftLiveCoordinator(DataUpdateCoordinator[LiveData]):
             hass, STORAGE_VERSION, f"{DOMAIN}.{config_entry.entry_id}.analytics"
         )
         self._save_scheduled = False
-        self.frost_guard = frost_guard_enabled(config_entry)
-        self._frost_guard_attempt: float | None = None
+        self.frost_takeover = frost_takeover_enabled(config_entry)
+        self.frost = FrostControl()
+        self._frost_busy = False
+        self.room_min_temperature = room_min_temperature(config_entry)
+        self._room_warned = False
         self._latest = initial
 
     @property
@@ -197,7 +217,8 @@ class BayernluftLiveCoordinator(DataUpdateCoordinator[LiveData]):
         self._latest = data
         self.analytics.feed(now, data)
         self._schedule_save()
-        self._check_frost_guard(now, data)
+        self._run_frost_control(now, data)
+        self._check_room_temperature(data)
         if (
             self.last_update_success
             and self.data is not None
@@ -210,47 +231,72 @@ class BayernluftLiveCoordinator(DataUpdateCoordinator[LiveData]):
         self.async_set_updated_data(data)
 
     @callback
-    def _check_frost_guard(self, now: float, data: LiveData) -> None:
-        """Switch the control back on if fans run apart in the cold."""
-        if not self.frost_guard or not needs_frost_guard(data):
+    def _run_frost_control(self, now: float, data: LiveData) -> None:
+        """Run the frost fan while supply and extract run apart (control off)."""
+        if not self.frost_takeover or self._frost_busy:
             return
-        if self._frost_guard_attempt is not None and now - self._frost_guard_attempt < (
-            FROST_GUARD_RETRY
-        ):
+        step = self.frost.update(now, data)
+        if step is None:
             return
-        self._frost_guard_attempt = now
+        self._frost_busy = True
         self.config_entry.async_create_background_task(
-            self.hass, self._async_frost_guard(data), f"{DOMAIN} frost guard {self.client.host}"
+            self.hass, self._async_frost_step(step, data), f"{DOMAIN} frost {self.client.host}"
         )
 
-    async def _async_frost_guard(self, data: LiveData) -> None:
+    async def _async_frost_step(self, step: FrostStep, data: LiveData) -> None:
         try:
-            await self.client.async_set_power(True)
+            if step.emergency:
+                await self.client.async_set_power(True)
+                LOGGER.warning(
+                    "Frost protection: full frost output was not enough on %s (%s °C), "
+                    "switched the unit control back on",
+                    self.config_entry.title,
+                    data.temp_fresh,
+                )
+                self._notify("frost_emergency", data.temp_fresh, None)
+            elif step.output is not None:
+                LOGGER.debug("Frost protection: output %s at %s °C", step.output, data.temp_fresh)
+                await self.client.async_set_antifreeze_output(step.output)
         except BayernluftError as err:
+            # the controller tries again after its interval
             LOGGER.warning(
-                "Frost guard: could not switch the control of %s back on: %s",
-                self.config_entry.title,
-                err,
+                "Frost protection: command to %s failed: %s", self.config_entry.title, err
             )
+            self._frost_busy = False
             return
-        LOGGER.warning(
-            "Frost guard: outdoor air at %s °C, switched the control of %s back on",
-            data.temp_fresh,
-            self.config_entry.title,
-        )
+        self._frost_busy = False
+        await self.async_request_refresh()
+
+    @callback
+    def _check_room_temperature(self, data: LiveData) -> None:
+        """Warn once when the room (extract air) gets colder than the threshold."""
+        limit = self.room_min_temperature
+        if limit is None or data.temp_out is None:
+            return
+        if data.temp_out < limit and not self._room_warned:
+            self._room_warned = True
+            LOGGER.warning("Room air at %s °C on %s", data.temp_out, self.config_entry.title)
+            self._notify("room_too_cold", data.temp_out, limit)
+        elif data.temp_out >= limit + ROOM_TOO_COLD_HYSTERESIS:
+            self._room_warned = False
+
+    @callback
+    def _notify(self, kind: str, temperature: float | None, limit: float | None) -> None:
         language = "de" if (self.hass.config.language or "").startswith("de") else "en"
-        title, message = FROST_GUARD_TEXT[language]
+        title, message = NOTIFICATIONS[kind][language]
+
+        def number(value: float | None) -> str:
+            text = "–" if value is None else f"{value:.1f}"
+            return text.replace(".", ",") if language == "de" else text
+
         persistent_notification.async_create(
             self.hass,
             message.format(
-                temperature=f"{data.temp_fresh:.1f}".replace(".", "," if language == "de" else "."),
-                name=self.config_entry.title,
-                limit=f"{FROST_GUARD_BELOW:.0f}",
+                name=self.config_entry.title, temperature=number(temperature), limit=number(limit)
             ),
             title=title,
-            notification_id=f"{DOMAIN}_frost_guard_{self.config_entry.entry_id}",
+            notification_id=f"{DOMAIN}_{kind}_{self.config_entry.entry_id}",
         )
-        await self.async_request_refresh()
 
     @callback
     def _handle_state(self, state: FeedState, error: BayernluftError | None) -> None:

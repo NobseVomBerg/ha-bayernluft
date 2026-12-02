@@ -18,6 +18,7 @@ from custom_components.bayernluft.const import (
     ATTR_SUPPLY,
     CONF_FIREPLACE,
     CONF_FROST_GUARD,
+    CONF_ROOM_MIN_TEMP,
     DOMAIN,
     SERVICE_SET_SPLIT_STAGES,
 )
@@ -33,7 +34,7 @@ async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     await hass.async_block_till_done()
 
 
-def _entry(**options: bool) -> MockConfigEntry:
+def _entry(**options: float) -> MockConfigEntry:
     return MockConfigEntry(
         domain=DOMAIN, title="Bayernluefter_Test", unique_id=MAC, data=entry_data(), options=options
     )
@@ -102,29 +103,17 @@ async def test_fireplace_refuses_extract_above_supply(
     mock_client.async_set_extract_stage.assert_awaited_once_with(6)
 
 
-async def test_split_refused_in_the_cold(
+async def test_split_allowed_in_the_cold(
     hass: HomeAssistant,
     mock_client: MagicMock,
     mock_feed: type[FakeFeed],
     mock_config_entry: MockConfigEntry,
 ) -> None:
+    """The integration takes over the frost protection, so the cold is no reason to refuse."""
     await _setup(hass, mock_config_entry)
-    mock_feed.instances[-1].push(make_live(Temp_Fresh="0,5"))
+    mock_feed.instances[-1].push(make_live(Temp_Fresh="-8,0"))
     await hass.async_block_till_done()
-    with pytest.raises(ServiceValidationError) as err:
-        await _split(hass, mock_config_entry, 9, 8)
-    assert err.value.translation_key == "split_too_cold"
-    mock_client.async_set_power.assert_not_awaited()
-
-
-async def test_split_in_the_cold_without_frost_guard(
-    hass: HomeAssistant, mock_client: MagicMock, mock_feed: type[FakeFeed]
-) -> None:
-    entry = _entry(**{CONF_FROST_GUARD: False})
-    await _setup(hass, entry)
-    mock_feed.instances[-1].push(make_live(Temp_Fresh="0,5"))
-    await hass.async_block_till_done()
-    await _split(hass, entry, 9, 8)
+    await _split(hass, mock_config_entry, 9, 8)
     mock_client.async_set_supply_stage.assert_awaited_once_with(9)
 
 
@@ -142,24 +131,46 @@ async def test_split_unknown_entry(
     assert err.value.translation_key == "entry_not_loaded"
 
 
-async def test_frost_guard_switches_control_on(
+async def test_frost_takeover_runs_the_frost_fan(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    mock_client: MagicMock,
+    mock_feed: type[FakeFeed],
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    await _setup(hass, mock_config_entry)
+    mock_feed.instances[-1].push(make_live(**SPLIT_OFF, Temp_Fresh="-2,0"))
+    await hass.async_block_till_done()
+    mock_client.async_set_antifreeze_output.assert_awaited_once_with(5)
+    mock_client.async_set_power.assert_not_awaited()
+
+    # the frost fan runs: the flag says who protects the exchanger
+    mock_feed.instances[-1].push(make_live(**SPLIT_OFF, Temp_Fresh="-0,5", Speed_AntiFreeze="05"))
+    await hass.async_block_till_done()
+    entity_id = entity_registry.async_get_entity_id(
+        "binary_sensor", DOMAIN, f"{MAC}_frost_takeover"
+    )
+    assert entity_id is not None
+    assert hass.states.get(entity_id).state == "on"
+
+
+async def test_frost_takeover_emergency(
     hass: HomeAssistant,
     mock_client: MagicMock,
     mock_feed: type[FakeFeed],
     mock_config_entry: MockConfigEntry,
 ) -> None:
     await _setup(hass, mock_config_entry)
+    mock_config_entry.runtime_data.live.frost.emergency_after = 0
+    cold_at_max = make_live(**SPLIT_OFF, Temp_Fresh="-4,0", Speed_AntiFreeze="50")
     with patch(
         "custom_components.bayernluft.coordinator.persistent_notification.async_create"
     ) as notify:
-        mock_feed.instances[-1].push(make_live(**SPLIT_OFF, Temp_Fresh="0,5"))
-        await hass.async_block_till_done()
-        mock_client.async_set_power.assert_awaited_once_with(True)
-        notify.assert_called_once()
-        # further frames within the retry time do not repeat it
-        mock_feed.instances[-1].push(make_live(**SPLIT_OFF, Temp_Fresh="0,4"))
+        mock_feed.instances[-1].push(cold_at_max)  # starts the timer
+        mock_feed.instances[-1].push(cold_at_max)  # timer over: control back on
         await hass.async_block_till_done()
     mock_client.async_set_power.assert_awaited_once_with(True)
+    notify.assert_called_once()
 
 
 @pytest.mark.parametrize(
@@ -170,7 +181,7 @@ async def test_frost_guard_switches_control_on(
         {"SystemOn": "0", "Speed_In": "00", "Speed_Out": "00", "Temp_Fresh": "-5,0"},  # all off
     ],
 )
-async def test_frost_guard_stays_quiet(
+async def test_frost_takeover_stays_quiet(
     hass: HomeAssistant,
     mock_client: MagicMock,
     mock_feed: type[FakeFeed],
@@ -180,17 +191,52 @@ async def test_frost_guard_stays_quiet(
     await _setup(hass, mock_config_entry)
     mock_feed.instances[-1].push(make_live(**changes))
     await hass.async_block_till_done()
+    mock_client.async_set_antifreeze_output.assert_not_awaited()
     mock_client.async_set_power.assert_not_awaited()
 
 
-async def test_frost_guard_switched_off(
+async def test_frost_takeover_switched_off(
     hass: HomeAssistant, mock_client: MagicMock, mock_feed: type[FakeFeed]
 ) -> None:
     entry = _entry(**{CONF_FROST_GUARD: False})
     await _setup(hass, entry)
-    mock_feed.instances[-1].push(make_live(**SPLIT_OFF, Temp_Fresh="0,5"))
+    mock_feed.instances[-1].push(make_live(**SPLIT_OFF, Temp_Fresh="-5,0"))
     await hass.async_block_till_done()
+    mock_client.async_set_antifreeze_output.assert_not_awaited()
     mock_client.async_set_power.assert_not_awaited()
+
+
+async def test_room_too_cold(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    mock_client: MagicMock,
+    mock_feed: type[FakeFeed],
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    await _setup(hass, mock_config_entry)
+    entity_id = entity_registry.async_get_entity_id("binary_sensor", DOMAIN, f"{MAC}_room_too_cold")
+    assert entity_id is not None
+    assert hass.states.get(entity_id).state == "off"
+    # measured values reach the entities at most every 30 s; the warning itself is immediate
+    mock_config_entry.runtime_data.live.measurement_interval = 0
+    with patch(
+        "custom_components.bayernluft.coordinator.persistent_notification.async_create"
+    ) as notify:
+        mock_feed.instances[-1].push(make_live(Temp_Out="9,5"))
+        mock_feed.instances[-1].push(make_live(Temp_Out="9,4"))  # warned once only
+        await hass.async_block_till_done()
+    notify.assert_called_once()
+    assert hass.states.get(entity_id).state == "on"
+
+
+async def test_room_warning_off(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry, mock_client: MagicMock
+) -> None:
+    entry = _entry(**{CONF_ROOM_MIN_TEMP: 0})
+    await _setup(hass, entry)
+    assert (
+        entity_registry.async_get_entity_id("binary_sensor", DOMAIN, f"{MAC}_room_too_cold") is None
+    )
 
 
 async def test_number_fireplace_guard(

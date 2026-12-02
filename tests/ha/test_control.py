@@ -390,7 +390,19 @@ async def test_sync_time_button_disabled_by_default(
         ({}, "off"),
         ({"SystemOn": "0", "Speed_In": "00", "Speed_Out": "00", "Temp_Fresh": "-5,0"}, "off"),
         ({"SystemOn": "0", "Speed_In": "03", "Speed_Out": "03", "Temp_Fresh": "8,0"}, "off"),
-        ({"SystemOn": "0", "Speed_In": "03", "Speed_Out": "03", "Temp_Fresh": "1,5"}, "on"),
+        # the integration takes over the frost protection (default): no risk yet
+        ({"SystemOn": "0", "Speed_In": "03", "Speed_Out": "03", "Temp_Fresh": "1,5"}, "off"),
+        # ... unless even the full frost output is not enough
+        (
+            {
+                "SystemOn": "0",
+                "Speed_In": "03",
+                "Speed_Out": "03",
+                "Temp_Fresh": "-3,0",
+                "Speed_AntiFreeze": "50",
+            },
+            "on",
+        ),
         ({"SystemOn": "1", "Speed_In": "03", "Speed_Out": "03", "Temp_Fresh": "-5,0"}, "off"),
     ],
 )

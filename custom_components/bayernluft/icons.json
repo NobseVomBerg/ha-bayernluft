@@ -91,6 +91,18 @@
         "state": {
           "on": "mdi:snowflake-alert"
         }
+      },
+      "frost_takeover": {
+        "default": "mdi:snowflake-off",
+        "state": {
+          "on": "mdi:snowflake-thermometer"
+        }
+      },
+      "room_too_cold": {
+        "default": "mdi:home-thermometer-outline",
+        "state": {
+          "on": "mdi:home-alert"
+        }
       }
     },
     "fan": {

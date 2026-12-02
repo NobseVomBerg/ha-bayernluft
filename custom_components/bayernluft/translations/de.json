@@ -60,8 +60,9 @@
           "poll_interval": "Abfrageintervall",
           "firmware_check": "Neue Firmware anzeigen",
           "show_panel": "Seitenleisten-Panel anzeigen",
-          "frost_guard": "Frostwächter für getrennte Stufen",
+          "frost_guard": "Frostschutz im getrennten Betrieb übernehmen",
           "fireplace_in_room": "Feuerstätte im Raum (Abluft nie über Zuluft)",
+          "room_min_temperature": "Warnung „Raum zu kalt“ unter",
           "redetect": "Sensoren neu erkennen"
         },
         "data_description": {
@@ -70,8 +71,9 @@
           "poll_interval": "Gilt, solange der WebSocket nicht verfügbar ist, oder immer, wenn er ausgeschaltet ist.",
           "firmware_check": "Liest alle 12 Stunden die Firmware-Änderungsliste von bayernluft.de (Internetzugriff von Home Assistant). Installiert wird nichts: Updates spielt das Gerät selbst ein.",
           "show_panel": "Die Seite „Bayernluft“ in der Seitenleiste. Die Dashboard-Karte „Bayernluft“ gibt es immer.",
-          "frost_guard": "Getrennte Zu-/Abluftstufen gehen nur mit ausgeschalteter Geräteregelung, dabei ist auch der Frostschutz aus. Ab 1 °C Außenluft und kälter werden getrennte Stufen abgelehnt und die Regelung wird wieder eingeschaltet (mit Benachrichtigung).",
+          "frost_guard": "Bei getrennten Zu-/Abluftstufen ist die Geräteregelung aus und damit auch ihr Frostschutz. Dann fährt die Integration den Frostschutz-Lüfter wie das Gerät (ab −1 °C am Frischluft-Eintritt in 5er-Schritten bis 50, ab +1 °C wieder herunter). Reicht auch der volle Frostschutz 10 Minuten lang nicht, schaltet sie die Geräteregelung wieder ein und benachrichtigt. Aus: Der Frostschutz liegt bei dir.",
           "fireplace_in_room": "Für eine raumluftabhängige Heizung oder einen Ofen im Raum: Unterdruck könnte Abgas in den Raum ziehen, deshalb läuft die Abluft nie höher als die Zuluft. AutoAdapt am Gerät ebenfalls aus lassen.",
+          "room_min_temperature": "Benachrichtigung und Binärsensor, wenn die Raumluft (Ablufttemperatur) darunter fällt – z. B. wegen Wasserleitungen an Außenwänden. 0 = aus.",
           "redetect": "Prüft erneut, welche Sensoren das Gerät hat (z. B. nach Nachrüsten von Feuchtefühlern), und lädt die Integration neu."
         }
       }
@@ -186,6 +188,12 @@
       },
       "frost_risk": {
         "name": "Frostrisiko (Regelung aus)"
+      },
+      "frost_takeover": {
+        "name": "Frostschutz durch Home Assistant"
+      },
+      "room_too_cold": {
+        "name": "Raum zu kalt"
       }
     },
     "fan": {
@@ -249,9 +257,6 @@
     },
     "extract_above_supply": {
       "message": "Feuerstätte im Raum: Die Abluft darf nicht über der Zuluft liegen (Unterdruck könnte Abgas in den Raum ziehen)."
-    },
-    "split_too_cold": {
-      "message": "Die Außenluft hat {temperature} °C. Getrennte Stufen laufen ohne Frostschutz, der Frostwächter erlaubt sie erst über {limit} °C."
     },
     "entry_not_loaded": {
       "message": "Der Bayernluft-Eintrag {entry_id} ist nicht geladen."

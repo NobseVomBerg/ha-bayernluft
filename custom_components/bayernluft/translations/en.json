@@ -61,7 +61,6 @@
           "firmware_check": "Show new firmware",
           "show_panel": "Show sidebar panel",
           "frost_guard": "Take over frost protection in split operation",
-          "fireplace_in_room": "Fireplace in the room (never extract above supply)",
           "room_min_temperature": "Warn \"room too cold\" below",
           "redetect": "Detect sensors again"
         },
@@ -72,7 +71,6 @@
           "firmware_check": "Reads the firmware change list from bayernluft.de every 12 hours (internet access from Home Assistant). Nothing is installed: the unit updates itself.",
           "show_panel": "The \"Bayernluft\" sidebar page. The dashboard card \"Bayernluft\" is always available.",
           "frost_guard": "With separate supply/extract stages the unit control is off, and so is its frost protection. Then the integration runs the frost-protection fan like the unit does (from −1 °C at the fresh-air inlet in steps of 5 up to 50, down again from +1 °C). If even the full frost protection is not enough for 10 minutes, it switches the unit control back on and sends a notification. Off: frost protection is up to you.",
-          "fireplace_in_room": "For an open-flue heater or stove in the room: underpressure could draw flue gas into the room, so the extract fan never runs above the supply fan. Also leave the unit's AutoAdapt off.",
           "room_min_temperature": "Notification and binary sensor when the room air (extract air temperature) drops below this – e.g. for water pipes near outer walls. 0 = off.",
           "redetect": "Checks again which sensors the unit has (e.g. after fitting humidity sensors) and reloads the integration."
         }
@@ -243,6 +241,11 @@
           "basement": "Basement mode",
           "timed": "Timed (no humidity)"
         }
+      }
+    },
+    "switch": {
+      "fireplace_in_room": {
+        "name": "Fireplace in the room"
       }
     }
   },

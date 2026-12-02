@@ -144,6 +144,14 @@
       "system_mode": {
         "default": "mdi:tune-variant"
       }
+    },
+    "switch": {
+      "fireplace_in_room": {
+        "default": "mdi:fire-off",
+        "state": {
+          "on": "mdi:fire"
+        }
+      }
     }
   },
   "services": {

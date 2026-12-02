@@ -61,7 +61,6 @@
           "firmware_check": "Neue Firmware anzeigen",
           "show_panel": "Seitenleisten-Panel anzeigen",
           "frost_guard": "Frostschutz im getrennten Betrieb übernehmen",
-          "fireplace_in_room": "Feuerstätte im Raum (Abluft nie über Zuluft)",
           "room_min_temperature": "Warnung „Raum zu kalt“ unter",
           "redetect": "Sensoren neu erkennen"
         },
@@ -72,7 +71,6 @@
           "firmware_check": "Liest alle 12 Stunden die Firmware-Änderungsliste von bayernluft.de (Internetzugriff von Home Assistant). Installiert wird nichts: Updates spielt das Gerät selbst ein.",
           "show_panel": "Die Seite „Bayernluft“ in der Seitenleiste. Die Dashboard-Karte „Bayernluft“ gibt es immer.",
           "frost_guard": "Bei getrennten Zu-/Abluftstufen ist die Geräteregelung aus und damit auch ihr Frostschutz. Dann fährt die Integration den Frostschutz-Lüfter wie das Gerät (ab −1 °C am Frischluft-Eintritt in 5er-Schritten bis 50, ab +1 °C wieder herunter). Reicht auch der volle Frostschutz 10 Minuten lang nicht, schaltet sie die Geräteregelung wieder ein und benachrichtigt. Aus: Der Frostschutz liegt bei dir.",
-          "fireplace_in_room": "Für eine raumluftabhängige Heizung oder einen Ofen im Raum: Unterdruck könnte Abgas in den Raum ziehen, deshalb läuft die Abluft nie höher als die Zuluft. AutoAdapt am Gerät ebenfalls aus lassen.",
           "room_min_temperature": "Benachrichtigung und Binärsensor, wenn die Raumluft (Ablufttemperatur) darunter fällt – z. B. wegen Wasserleitungen an Außenwänden. 0 = aus.",
           "redetect": "Prüft erneut, welche Sensoren das Gerät hat (z. B. nach Nachrüsten von Feuchtefühlern), und lädt die Integration neu."
         }
@@ -243,6 +241,11 @@
           "basement": "Kellermodus",
           "timed": "Zeitgesteuert (ohne Feuchte)"
         }
+      }
+    },
+    "switch": {
+      "fireplace_in_room": {
+        "name": "Feuerstätte im Raum"
       }
     }
   },

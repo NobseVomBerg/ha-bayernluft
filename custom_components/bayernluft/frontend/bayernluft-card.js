@@ -63,6 +63,10 @@ const CARD_TEXT = {
     linkTitleUndo: "Zurück zu gleichen Stufen",
     stageBoth: "Stufe {n} für Zu- und Abluft (Automatik pausiert)",
     stageSide: "{side}: Stufe {n}",
+    fireplace: "Feuerstätte",
+    fireplaceOn: "Feuerstätte im Raum: Abluft nie über Zuluft – tippen zum Ausschalten",
+    fireplaceOff: "Feuerstätte im Raum aus – tippen zum Einschalten",
+    fireplaceConfirm: "Schutz aus? Nochmal tippen",
     modeLabel: "Betriebsart",
     modes: { comfort: "Behaglichkeitsmodus", basement: "Kellermodus", timed: "Zeitgesteuert" },
   },
@@ -112,6 +116,10 @@ const CARD_TEXT = {
     linkTitleUndo: "Back to equal stages",
     stageBoth: "Stage {n} for supply and extract (pauses the automatic)",
     stageSide: "{side}: stage {n}",
+    fireplace: "Fireplace",
+    fireplaceOn: "Fireplace in the room: extract never above supply – tap to switch off",
+    fireplaceOff: "Fireplace in the room off – tap to switch on",
+    fireplaceConfirm: "Guard off? Tap again",
     modeLabel: "Operating mode",
     modes: { comfort: "Comfort mode", basement: "Basement mode", timed: "Timed" },
   },
@@ -284,15 +292,17 @@ class BayernluftCard extends HTMLElement {
       ? `<button type="button" class="ctl power" data-a="power"><ha-icon icon="mdi:power"></ha-icon><span class="arm-text"></span></button>`
       : "";
     const wrg = this._config.show_heat_recovery;
+    const fire = controls && Boolean(this._entity("fireplace_in_room", "switch"));
     const body = controls
       ? `${this._stagesHtml()}
         <div class="hint" hidden></div>
         <div class="err" hidden></div>
         ${
-          wrg || hum
+          wrg || hum || fire
             ? `<div class="info">
                 ${wrg ? `<span><ha-icon icon="mdi:heat-wave"></ha-icon>${cardEsc(t.heatRecovery)} <b data-k="eff"></b></span>` : ""}
                 ${hum ? `<span>${cardEsc(t.humidity)} ${cardEsc(t.supply)} <b data-k="rh-in"></b> · ${cardEsc(t.extract)} <b data-k="rh-out"></b></span>` : ""}
+                ${fire ? `<button type="button" class="fire" data-a="fireplace"><ha-icon></ha-icon><span class="fire-text"></span></button>` : ""}
               </div>`
             : ""
         }`
@@ -372,6 +382,11 @@ class BayernluftCard extends HTMLElement {
       </div>`;
   }
 
+  _fireplaceOn() {
+    const state = this._state("fireplace_in_room", "switch");
+    return state ? state.state === "on" : Boolean(this._device?.split?.fireplace);
+  }
+
   _stageState() {
     const fan = this._state("ventilation", "fan");
     const supply = Number(this._state("fan_stage_supply")?.state);
@@ -388,7 +403,7 @@ class BayernluftCard extends HTMLElement {
       supply: valid ? supply : 0,
       extract: valid ? extract : 0,
       linked: !split && !this._unlinked,
-      fireplace: Boolean(this._device?.split?.fireplace),
+      fireplace: this._fireplaceOn(),
     };
   }
 
@@ -403,12 +418,14 @@ class BayernluftCard extends HTMLElement {
       timer?.state,
       this._state("fan_stage_supply")?.state,
       this._state("fan_stage_extract")?.state,
+      this._state("fireplace_in_room", "switch")?.state,
     ].join("|");
   }
 
   _disarm() {
     this._armed = false;
     this._splitArmed = null;
+    this._fireArmed = false;
     clearTimeout(this._armTimer);
   }
 
@@ -483,6 +500,20 @@ class BayernluftCard extends HTMLElement {
       this._unlinked = false;
       call = ["fan", "set_preset_mode", { entity_id: fanId, preset_mode: "auto" }];
     } else if (action === "timer") call = ["button", "press", { entity_id: this._entity("timer", "button") }];
+    else if (action === "fireplace") {
+      const entityId = this._entity("fireplace_in_room", "switch");
+      if (!this._fireplaceOn()) call = ["switch", "turn_on", { entity_id: entityId }];
+      else if (this._fireArmed) call = ["switch", "turn_off", { entity_id: entityId }];
+      else {
+        // switching a safety guard off: ask with a second tap
+        this._arm(() => {
+          this._armed = false;
+          this._splitArmed = null;
+          this._fireArmed = true;
+        });
+        return;
+      }
+    }
     if (!call) return;
     this._disarm();
     this._busy = button;
@@ -612,6 +643,18 @@ class BayernluftCard extends HTMLElement {
           button.classList.remove("arm");
           button.title = t.stageBoth.replace("{n}", n);
         }
+      } else if (action === "fireplace") {
+        const on = this._fireplaceOn();
+        active = on;
+        button.classList.toggle("arm", Boolean(this._fireArmed));
+        button.querySelector("ha-icon").setAttribute("icon", on ? "mdi:fire" : "mdi:fire-off");
+        button.querySelector(".fire-text").textContent = this._fireArmed ? t.fireplaceConfirm : t.fireplace;
+        button.title = on ? t.fireplaceOn : t.fireplaceOff;
+        button.classList.toggle("on", active);
+        button.classList.toggle("busy", button === this._busy);
+        button.setAttribute("aria-pressed", String(active));
+        button.disabled = Boolean(this._busy);
+        continue;
       } else if (action === "link") {
         active = state.linked;
         button.querySelector("ha-icon").setAttribute("icon", state.linked ? "mdi:link-variant" : "mdi:link-variant-off");
@@ -967,6 +1010,13 @@ const CARD_STYLE = `
   .info { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 13px; color: var(--secondary-text-color); }
   .info ha-icon { --mdc-icon-size: 16px; margin-right: 4px; vertical-align: -3px; color: var(--state-icon-color, var(--secondary-text-color)); }
   .info b { font-weight: 500; color: var(--primary-text-color); }
+  .fire { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px;
+          border-radius: 13px; font-size: 12px; background: var(--secondary-background-color); color: var(--secondary-text-color); }
+  .fire ha-icon { --mdc-icon-size: 16px; margin: 0; color: inherit; }
+  .fire.on { background: color-mix(in srgb, #eb6834 18%, transparent); color: var(--primary-text-color); }
+  .fire.on ha-icon { color: #eb6834; }
+  .fire.arm { background: var(--warning-color, #ffa600); color: #fff; }
+  .fire.arm ha-icon { color: #fff; }
   /* Narrow card: short labels, bracket and Auto as two buttons below the bars. */
   ha-card { container-type: inline-size; }
   @container (max-width: 400px) {

@@ -14,7 +14,6 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.bayernluft.const import (
     CAPABILITY_HUMIDITY,
     CONF_CAPABILITIES,
-    CONF_FIREPLACE,
     CONF_FIRMWARE_CHECK,
     CONF_FROST_GUARD,
     CONF_MEASUREMENT_INTERVAL,
@@ -218,7 +217,6 @@ async def test_options(
         CONF_FIRMWARE_CHECK: False,
         CONF_SHOW_PANEL: True,
         CONF_FROST_GUARD: True,
-        CONF_FIREPLACE: False,
         CONF_ROOM_MIN_TEMP: 10.0,
     }
     await hass.async_block_till_done()

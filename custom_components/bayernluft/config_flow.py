@@ -20,7 +20,6 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from . import capabilities_to_data
 from .const import (
     CONF_CAPABILITIES,
-    CONF_FIREPLACE,
     CONF_FIRMWARE_CHECK,
     CONF_FROST_GUARD,
     CONF_MEASUREMENT_INTERVAL,
@@ -31,7 +30,6 @@ from .const import (
     CONF_USE_HTTPS,
     CONF_USE_WEBSOCKET,
     CONF_VERIFY_SSL,
-    DEFAULT_FIREPLACE,
     DEFAULT_FIRMWARE_CHECK,
     DEFAULT_FROST_GUARD,
     DEFAULT_MEASUREMENT_INTERVAL,
@@ -228,7 +226,11 @@ class BayernluftOptionsFlow(OptionsFlowWithReload):
         """Show and save the options."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            options = {k: v for k, v in user_input.items() if k != CONF_REDETECT}
+            # keep settings that live outside this form (e.g. the fireplace switch)
+            options = {
+                **self.config_entry.options,
+                **{k: v for k, v in user_input.items() if k != CONF_REDETECT},
+            }
             options[CONF_MEASUREMENT_INTERVAL] = int(options[CONF_MEASUREMENT_INTERVAL])
             options[CONF_POLL_INTERVAL] = int(options[CONF_POLL_INTERVAL])
             if user_input.get(CONF_REDETECT) and await self._async_redetect(errors):
@@ -278,10 +280,6 @@ class BayernluftOptionsFlow(OptionsFlowWithReload):
                 probatio.Optional(
                     CONF_FROST_GUARD,
                     default=current.get(CONF_FROST_GUARD, DEFAULT_FROST_GUARD),
-                ): selector.BooleanSelector(),
-                probatio.Optional(
-                    CONF_FIREPLACE,
-                    default=current.get(CONF_FIREPLACE, DEFAULT_FIREPLACE),
                 ): selector.BooleanSelector(),
                 probatio.Optional(
                     CONF_ROOM_MIN_TEMP,

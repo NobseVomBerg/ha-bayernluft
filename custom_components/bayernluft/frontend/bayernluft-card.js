@@ -317,7 +317,13 @@ class BayernluftCard extends HTMLElement {
             controls && this._entity("system_mode", "select")
               ? `<select class="mode-select" aria-label="${cardEsc(t.modeLabel)}" title="${cardEsc(t.modeLabel)}"></select>`
               : '<span class="mode" data-k="mode"></span>'
-          }<span class="status"><span data-k="automode-label"></span><span class="go" data-k="automode"></span></span></span>
+          }${
+            // With the controls shown, power button, Auto and the bracket already tell
+            // the state; the badge is only needed for the read-only card.
+            controls
+              ? ""
+              : '<span class="status"><span data-k="automode-label"></span><span class="go" data-k="automode"></span></span>'
+          }</span>
         </div>
         ${body}
         ${this._config.show_graph ? `<div class="graph"><div class="chart"></div><div class="legend"></div></div>` : ""}

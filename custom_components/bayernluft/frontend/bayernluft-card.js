@@ -293,16 +293,22 @@ class BayernluftCard extends HTMLElement {
       : "";
     const wrg = this._config.show_heat_recovery;
     const fire = controls && Boolean(this._entity("fireplace_in_room", "switch"));
+    const fireHtml = fire
+      ? `<button type="button" class="fire" data-a="fireplace"><ha-icon></ha-icon><span class="fire-text"></span></button>`
+      : "";
+    const modeHtml =
+      controls && this._entity("system_mode", "select")
+        ? `<select class="mode-select" aria-label="${cardEsc(t.modeLabel)}" title="${cardEsc(t.modeLabel)}"></select>`
+        : '<span class="mode" data-k="mode"></span>';
     const body = controls
       ? `${this._stagesHtml()}
         <div class="hint" hidden></div>
         <div class="err" hidden></div>
         ${
-          wrg || hum || fire
+          wrg || hum
             ? `<div class="info">
                 ${wrg ? `<span><ha-icon icon="mdi:heat-wave"></ha-icon>${cardEsc(t.heatRecovery)} <b data-k="eff"></b></span>` : ""}
                 ${hum ? `<span>${cardEsc(t.humidity)} ${cardEsc(t.supply)} <b data-k="rh-in"></b> · ${cardEsc(t.extract)} <b data-k="rh-out"></b></span>` : ""}
-                ${fire ? `<button type="button" class="fire" data-a="fireplace"><ha-icon></ha-icon><span class="fire-text"></span></button>` : ""}
               </div>`
             : ""
         }`
@@ -324,9 +330,9 @@ class BayernluftCard extends HTMLElement {
         <div class="head">
           <div class="left">${power}${timer}${name}</div>
           <span class="right">${
-            controls && this._entity("system_mode", "select")
-              ? `<select class="mode-select" aria-label="${cardEsc(t.modeLabel)}" title="${cardEsc(t.modeLabel)}"></select>`
-              : '<span class="mode" data-k="mode"></span>'
+            // Fireplace button next to the mode: in the panel (no name, one line)
+            // left of it, in the card (name, the right part wraps) right of it.
+            this._config.show_name ? modeHtml + fireHtml : fireHtml + modeHtml
           }${
             // With the controls shown, power button, Auto and the bracket already tell
             // the state; the badge is only needed for the read-only card.
@@ -1010,8 +1016,8 @@ const CARD_STYLE = `
   .info { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 13px; color: var(--secondary-text-color); }
   .info ha-icon { --mdc-icon-size: 16px; margin-right: 4px; vertical-align: -3px; color: var(--state-icon-color, var(--secondary-text-color)); }
   .info b { font-weight: 500; color: var(--primary-text-color); }
-  .fire { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px;
-          border-radius: 13px; font-size: 12px; background: var(--secondary-background-color); color: var(--secondary-text-color); }
+  .fire { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px;
+          border-radius: 8px; font-size: 13px; background: var(--secondary-background-color); color: var(--secondary-text-color); }
   .fire ha-icon { --mdc-icon-size: 16px; margin: 0; color: inherit; }
   .fire.on { background: color-mix(in srgb, #eb6834 18%, transparent); color: var(--primary-text-color); }
   .fire.on ha-icon { color: #eb6834; }

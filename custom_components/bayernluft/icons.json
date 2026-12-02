@@ -139,6 +139,11 @@
       "sync_time": {
         "default": "mdi:clock-check-outline"
       }
+    },
+    "select": {
+      "system_mode": {
+        "default": "mdi:tune-variant"
+      }
     }
   },
   "services": {

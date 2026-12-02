@@ -63,6 +63,8 @@ const CARD_TEXT = {
     linkTitleUndo: "Zurück zu gleichen Stufen",
     stageBoth: "Stufe {n} für Zu- und Abluft (Automatik pausiert)",
     stageSide: "{side}: Stufe {n}",
+    modeLabel: "Betriebsart",
+    modes: { comfort: "Behaglichkeitsmodus", basement: "Kellermodus", timed: "Zeitgesteuert" },
   },
   en: {
     name: "Bayernluft",
@@ -110,6 +112,8 @@ const CARD_TEXT = {
     linkTitleUndo: "Back to equal stages",
     stageBoth: "Stage {n} for supply and extract (pauses the automatic)",
     stageSide: "{side}: stage {n}",
+    modeLabel: "Operating mode",
+    modes: { comfort: "Comfort mode", basement: "Basement mode", timed: "Timed" },
   },
 };
 
@@ -309,7 +313,11 @@ class BayernluftCard extends HTMLElement {
       <ha-card>
         <div class="head">
           <div class="left">${power}${timer}${name}</div>
-          <span class="right"><span class="mode" data-k="mode"></span><span class="status"><span data-k="automode-label"></span><span class="go" data-k="automode"></span></span></span>
+          <span class="right">${
+            controls && this._entity("system_mode", "select")
+              ? `<select class="mode-select" aria-label="${cardEsc(t.modeLabel)}" title="${cardEsc(t.modeLabel)}"></select>`
+              : '<span class="mode" data-k="mode"></span>'
+          }<span class="status"><span data-k="automode-label"></span><span class="go" data-k="automode"></span></span></span>
         </div>
         ${body}
         ${this._config.show_graph ? `<div class="graph"><div class="chart"></div><div class="legend"></div></div>` : ""}
@@ -322,6 +330,7 @@ class BayernluftCard extends HTMLElement {
       const button = event.target.closest("button[data-a]");
       if (button && !button.disabled) this._control(button);
     });
+    this.shadowRoot.querySelector(".mode-select")?.addEventListener("change", (event) => this._selectMode(event.target));
     this._built = true;
     this._update();
   }
@@ -490,6 +499,42 @@ class BayernluftCard extends HTMLElement {
     );
   }
 
+  // Operating mode: the integration rewrites the unit's parameter block (only the mode).
+  _selectMode(select) {
+    const t = this._t;
+    const entityId = this._entity("system_mode", "select");
+    if (!entityId) return;
+    select.disabled = true;
+    this._showError("");
+    this._hass.callService("select", "select_option", { entity_id: entityId, option: select.value }).then(
+      () => {
+        select.disabled = false;
+      },
+      (err) => {
+        select.disabled = false;
+        this._updateMode(true);
+        this._showError(`${t.failed}: ${err?.message || err}`);
+      },
+    );
+  }
+
+  _updateMode(force = false) {
+    const select = this.shadowRoot.querySelector(".mode-select");
+    if (!select) return;
+    const t = this._t;
+    const state = this._state("system_mode", "select");
+    const options = state?.attributes?.options || [];
+    const label = (option) =>
+      (state && this._hass.formatEntityState?.(state, option)) || t.modes[option] || option;
+    const signature = options.join("|");
+    if (select.dataset.options !== signature) {
+      select.innerHTML = options.map((o) => `<option value="${cardEsc(o)}">${cardEsc(label(o))}</option>`).join("");
+      select.dataset.options = signature;
+    }
+    if ((force || document.activeElement !== this) && state && select.value !== state.state) select.value = state.state;
+    if (!state || state.state === "unavailable") select.disabled = true;
+  }
+
   _clearBusy() {
     clearTimeout(this._busyTimer);
     this._busy = null;
@@ -619,6 +664,7 @@ class BayernluftCard extends HTMLElement {
       autoBox.setAttribute("role", clickable ? "button" : "group");
     }
     this._updateControls();
+    this._updateMode();
     this._renderLegend();
   }
 
@@ -864,6 +910,10 @@ const CARD_STYLE = `
   .name { all: unset; cursor: pointer; font-size: 16px; font-weight: 500; color: var(--primary-text-color); }
   .name:focus-visible { outline: 2px solid var(--primary-color); border-radius: 4px; }
   .mode { font-size: 13px; color: var(--secondary-text-color); text-align: right; }
+  .mode-select { font: inherit; font-size: 13px; color: var(--primary-text-color); background: var(--secondary-background-color);
+                 border: 0; border-radius: 8px; padding: 5px 8px; cursor: pointer; max-width: 100%; }
+  .mode-select:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
+  .mode-select:disabled { opacity: 0.6; cursor: default; }
   .row { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
   .fig { display: flex; align-items: center; gap: 8px; min-width: 92px; }
   .fig ha-icon { color: var(--state-icon-color, var(--secondary-text-color)); --mdc-icon-size: 22px; }

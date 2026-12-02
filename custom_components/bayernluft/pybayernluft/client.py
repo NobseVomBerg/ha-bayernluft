@@ -1,8 +1,9 @@
 """HTTP client for the local web server of a BAYERNLÜFTER (firmware WSCR).
 
 Only endpoints on an explicit allowlist can be requested. Endpoints that change
-the device (firmware, templates, file browser actions, settings) are not reachable
-through this client at all; control commands get their own allowlist.
+the device (firmware, templates, file browser actions) are not reachable through
+this client at all; control commands get their own allowlist. The one setting it
+writes is the operating mode (async_set_system_mode), see there.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from .exceptions import BayernluftAuthError, BayernluftConnectionError, Bayernlu
 from .models import LiveData, LoggerData, OperatingHours, SdCardStatus
 from .parser import (
     looks_like_login_page,
+    parse_config_block,
     parse_key_value_export,
     parse_live_json,
     parse_logdata,
@@ -43,6 +45,7 @@ _READ_ALLOWLIST: Mapping[str, tuple[frozenset[str], ...]] = {
         frozenset({"n", "ab", "bis"}),
     ),
     "browser.html": (frozenset({"list", "fs", "dir"}),),
+    "lcconfig.html": (frozenset(),),
 }
 _FIXED_VALUES: Mapping[tuple[str, str], frozenset[str]] = {
     ("index.html", "export"): frozenset({"live", "1"}),
@@ -69,6 +72,14 @@ _COMMAND_ALLOWLIST: Mapping[str, frozenset[str]] = {
 MAX_STAGE = 10
 MAX_ANTIFREEZE = 50
 ANTIFREEZE_STEP = 5
+
+# Operating mode ("Systemmodus") in the parameter block, as the settings page has it.
+SYSTEM_MODE_BYTE = 12
+SYSTEM_MODE_TIMED = 0  # "ohne Feuchtesensoren" - the unit reports "Zeitgesteuert"
+SYSTEM_MODE_BASEMENT = 1  # Kellermodus
+SYSTEM_MODE_COMFORT = 2  # Behaglichkeitsmodus
+SYSTEM_MODES = frozenset({SYSTEM_MODE_TIMED, SYSTEM_MODE_BASEMENT, SYSTEM_MODE_COMFORT})
+_CONFIG_SAVE = "Daten auf Controller laden"  # the settings page's "Im Gerät speichern"
 
 
 @dataclass(frozen=True, slots=True)
@@ -287,6 +298,72 @@ class BayernluftClient:
     async def async_sync_time(self) -> None:
         """Let the unit set its clock from the internet time server."""
         await self._send_command("TimeSync", "1")
+
+    # --- operating mode (parameter block) --------------------------------------------
+
+    async def async_get_config_block(self) -> bytes:
+        """Read the unit's parameter block (128 bytes) from its settings page."""
+        return parse_config_block(await self._get_text("lcconfig.html"))
+
+    async def _post_config_block(self, block: bytes) -> None:
+        """Store a parameter block the way the settings page's "save" button does."""
+        if len(block) != 128:
+            raise ValueError("parameter block must have 128 bytes")
+        writer = aiohttp.MultipartWriter("form-data")
+        for name, value in (
+            ("BinData", block.hex().upper()),
+            ("Zusatz", _CONFIG_SAVE),
+            ("expname", ""),
+        ):
+            part = writer.append(value)
+            part.set_content_disposition("form-data", name=name)
+        url = f"{self.base_url}/lcconfig.html"
+        _LOGGER.debug("Writing the parameter block of %s", self._host)
+        try:
+            async with self._session.post(
+                url,
+                data=writer,
+                params=self.auth_params(),
+                ssl=self.ssl,
+                timeout=self._timeout,
+                allow_redirects=False,
+            ) as response:
+                if response.status in (401, 403):
+                    raise BayernluftAuthError(f"HTTP {response.status} for lcconfig.html")
+                if response.status not in (200, 302, 303):
+                    raise BayernluftResponseError(f"HTTP {response.status} for lcconfig.html")
+                await response.read()
+        except TimeoutError as err:
+            raise BayernluftConnectionError(f"Timeout talking to {self._host}") from err
+        except aiohttp.ClientError as err:
+            raise BayernluftConnectionError(f"Cannot reach {self._host}: {err}") from err
+
+    async def async_set_system_mode(self, mode: int) -> None:
+        """Switch the operating mode (timed / basement / comfort).
+
+        The unit has no command for this: its settings page stores the whole
+        parameter block at once. So this reads the block fresh, changes only the
+        mode byte, sends it back the way the page does (without a restart) and
+        reads it again to check that the mode took and nothing else changed.
+        """
+        if mode not in SYSTEM_MODES:
+            raise ValueError(f"unknown operating mode {mode}")
+        original = await self.async_get_config_block()
+        if original[SYSTEM_MODE_BYTE] == mode:
+            return
+        block = bytearray(original)
+        block[SYSTEM_MODE_BYTE] = mode
+        await self._post_config_block(bytes(block))
+        check = await self.async_get_config_block()
+        if check[SYSTEM_MODE_BYTE] != mode:
+            raise BayernluftResponseError("the unit did not take the operating mode")
+        changed = [i for i, (a, b) in enumerate(zip(original, check, strict=True)) if a != b]
+        if changed != [SYSTEM_MODE_BYTE]:
+            _LOGGER.warning(
+                "Saving the operating mode on %s also changed parameter bytes %s",
+                self._host,
+                [i for i in changed if i != SYSTEM_MODE_BYTE],
+            )
 
     # --- read requests --------------------------------------------------------------
 

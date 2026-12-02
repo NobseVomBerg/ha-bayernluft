@@ -45,3 +45,10 @@ Anlass: Der Besitzer will einen leichten Überdruck (Zuluft > Abluft), im Raum s
 - `antifreeze-30` gesendet. Die Frostschutz-Übernahme der Integration (0.1.10) hat den Wert sofort auf 25 und danach jede Minute um 5 gesenkt (25 → 20 → 15 …), weil die Eintrittsluft über +1 °C lag – so wie vorgesehen.
 - Wirkung: Die Temperatur am Frischluft-Eintritt (bei laufendem Frostschutz-Lüfter = Mischluft) stieg von 3,6 auf 4,5 °C bei Stellwert 20–25. Die Beimischung wirkt; mit Sommer-Einschub war vorher keine Änderung zu sehen.
 - Bei echtem Frost (unter −1 °C) steht der Praxistest der Regelung noch aus.
+
+## Betriebsart über den Parameterblock (02.12.2026)
+
+- 08:16, mit OK des Besitzers; Werkzeug `command_test.py … mode-<n>` (Client `async_set_system_mode`). Vorher Sicherung des Blocks (`local/`, nicht im Repo).
+- `mode-1`: SystemMode „Behaglichkeitsmode“ → „Kellermode“ nach < 7 s; Vergleich des ganzen Blocks mit der Sicherung: nur Byte 12 geändert (2 → 1). ✅
+- `mode-2`: zurück auf „Behaglichkeitsmode“; Block danach **byte-genau gleich** der Sicherung. ✅
+- Der getrennte Betrieb (Regelung aus, Zuluft 10 / Abluft 8) lief währenddessen unverändert weiter.

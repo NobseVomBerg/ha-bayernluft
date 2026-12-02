@@ -234,6 +234,16 @@
       "firmware": {
         "name": "Firmware"
       }
+    },
+    "select": {
+      "system_mode": {
+        "name": "Betriebsart",
+        "state": {
+          "comfort": "Behaglichkeitsmodus",
+          "basement": "Kellermodus",
+          "timed": "Zeitgesteuert (ohne Feuchte)"
+        }
+      }
     }
   },
   "exceptions": {

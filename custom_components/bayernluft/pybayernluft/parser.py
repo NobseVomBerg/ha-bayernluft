@@ -368,3 +368,18 @@ def parse_sd_status(text: str) -> SdCardStatus:
         used_bytes=parse_int(data.get("used")) or 0,
         files=files,
     )
+
+
+CONFIG_BLOCK_SIZE = 128
+_CONFIG_BLOCK = re.compile(r'<textarea[^>]*id="BinData"[^>]*>([0-9A-Fa-f\s]*)</textarea>')
+
+
+def parse_config_block(html: str) -> bytes:
+    """The unit's parameter block (128 bytes) from its settings page lcconfig.html."""
+    match = _CONFIG_BLOCK.search(html)
+    if match is None:
+        raise BayernluftResponseError("no parameter block on the settings page")
+    text = "".join(match.group(1).split())
+    if len(text) != 2 * CONFIG_BLOCK_SIZE:
+        raise BayernluftResponseError(f"parameter block has {len(text) // 2} bytes, expected 128")
+    return bytes.fromhex(text)

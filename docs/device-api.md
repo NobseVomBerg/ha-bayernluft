@@ -80,9 +80,13 @@ Geprüft am 30.11.2026 an WSCR264602 (Tests 1–6 in [device-tests.md](device-te
 | `TimeSync=1` | ✅ Uhrzeit mit Atomzeit abgleichen (Internet nötig); danach Abweichung < 1 s |
 | `updatecheck=1` | nach Firmware suchen und ggf. sofort installieren |
 
+### Betriebsart (Systemmodus)
+
+Kein eigener Befehl. Die Einstellungsseite `lcconfig.html` liefert den ganzen Parameterblock (128 Byte, Hex in `<textarea id="BinData">`) und speichert ihn per POST (multipart: `BinData`, `Zusatz=Daten auf Controller laden`, `expname`). Byte 12 = Systemmodus: 0 ohne Feuchtesensoren (Gerät meldet „Zeitgesteuert“), 1 Kellermodus, 2 Behaglichkeitsmodus. Die Integration liest den Block frisch, ändert nur Byte 12, schreibt ihn ohne Neustart zurück und liest zur Kontrolle erneut (`async_set_system_mode`). Die Sprungmarken oben auf der Seite (Timer, Kellermodus, …) sind nur Anker innerhalb der Seite.
+
 ## Nie aufrufen
 
-`?testversion=…` (spielt Firmware ein), `?template=…` (Vorlagen-Import mit Neustart), `?decimal=…` (ändert das Zahlenformat global), `?SetDate=`/`?SetTime=`, `?changepwd=1`, `?logout=1`, Datei-Browser mit `delete`, `rename`, `move`, `mkdir`, `save`, `format`, Konfigurationsseiten mit POST (`ipconfig.html`, `lcconfig.html`, `mqttconfig.html`).
+`?testversion=…` (spielt Firmware ein), `?template=…` (Vorlagen-Import mit Neustart), `?decimal=…` (ändert das Zahlenformat global), `?SetDate=`/`?SetTime=`, `?changepwd=1`, `?logout=1`, Datei-Browser mit `delete`, `rename`, `move`, `mkdir`, `save`, `format`, Konfigurationsseiten mit POST (`ipconfig.html`, `mqttconfig.html`; `lcconfig.html` nur für den Systemmodus wie oben beschrieben, nie mit „neu starten“ und nie mit Vorlagen).
 
 ## Anmeldung
 

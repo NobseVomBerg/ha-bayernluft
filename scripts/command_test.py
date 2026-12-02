@@ -3,7 +3,8 @@
 Usage:  python scripts/command_test.py <host> <command> --yes
 
 Commands: power-on, power-off, stage-<1..10>, auto, timer, sync-time,
-          supply-<0..10>, extract-<0..10>, antifreeze-<0..50>
+          supply-<0..10>, extract-<0..10>, antifreeze-<0..50>,
+          mode-<0|1|2> (operating mode: timed, basement, comfort; rewrites the parameter block)
 
 Safety guards (named, remove them here if ever needed):
 - nothing is sent without --yes
@@ -67,6 +68,8 @@ def _command(client: BayernluftClient, name: str):
         return client.async_set_extract_stage(number)
     if kind == "antifreeze":
         return client.async_set_antifreeze_output(number)
+    if kind == "mode":
+        return client.async_set_system_mode(number)
     raise SystemExit(f"unknown command {name}")
 
 

@@ -42,6 +42,7 @@ COMMANDS = (
     "async_set_antifreeze_output",
     "async_press_timer",
     "async_sync_time",
+    "async_set_system_mode",
 )
 MAC = "A0B1C2D3E4F5"
 HOST = "192.0.2.10"

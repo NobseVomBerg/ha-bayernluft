@@ -234,6 +234,16 @@
       "firmware": {
         "name": "Firmware"
       }
+    },
+    "select": {
+      "system_mode": {
+        "name": "Operating mode",
+        "state": {
+          "comfort": "Comfort mode",
+          "basement": "Basement mode",
+          "timed": "Timed (no humidity)"
+        }
+      }
     }
   },
   "exceptions": {

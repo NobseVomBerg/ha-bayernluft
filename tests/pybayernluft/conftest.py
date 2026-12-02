@@ -53,6 +53,27 @@ class FakeDevice:
     command_location: str = "/index.html"
     requests: list[tuple[str, dict[str, str]]] = field(default_factory=list)
     ws_connects: int = 0
+    config_block: bytes = bytes.fromhex("5422040300000003030A090002FF013C" + "00" * 112)
+    config_posts: list[dict[str, str]] = field(default_factory=list)
+    config_ignores_mode: bool = False
+
+    async def handle_lcconfig(self, request: web.Request) -> web.Response:
+        self.requests.append((request.path, dict(request.query)))
+        if request.method == "POST":
+            fields: dict[str, str] = {}
+            reader = await request.multipart()
+            async for part in reader:
+                fields[part.name] = (await part.read()).decode()
+            self.config_posts.append(fields)
+            block = bytearray(bytes.fromhex(fields["BinData"]))
+            if self.config_ignores_mode:
+                block[12] = self.config_block[12]
+            self.config_block = bytes(block)
+        html = (
+            '<html><form id="Binaer"><textarea name="BinData" id="BinData" style="display:none">'
+            f"{self.config_block.hex().upper()}</textarea></form></html>"
+        )
+        return web.Response(text=html, content_type="text/html")
 
     async def handle_index(self, request: web.Request) -> web.Response:
         self.requests.append((request.path, dict(request.query)))
@@ -138,6 +159,8 @@ async def device() -> AsyncIterator[tuple[FakeDevice, str]]:
     app.router.add_get("/stunden.html", fake.handle_hours)
     app.router.add_get("/logdata", fake.handle_logdata)
     app.router.add_get("/browser.html", fake.handle_browser)
+    app.router.add_get("/lcconfig.html", fake.handle_lcconfig)
+    app.router.add_post("/lcconfig.html", fake.handle_lcconfig)
     app.router.add_get("/ws", fake.handle_ws)
     server = TestServer(app, host="127.0.0.1")
     await server.start_server()

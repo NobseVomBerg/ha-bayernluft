@@ -8,6 +8,7 @@
  *   show_humidity: true
  *   show_controls: true         # on/off, stage A/1-10, timer +1 h, supply/extract -/+
  *   show_name: true             # the sidebar panel hides it (it has its own heading)
+ *   show_heat_recovery: true    # the sidebar panel hides it (its diagram shows it)
  *
  * Loaded automatically by the integration (no resource to add). No build step,
  * no external libraries; texts follow the user's profile language (de/en).
@@ -148,6 +149,7 @@ class BayernluftCard extends HTMLElement {
       show_graph: config.show_graph !== false,
       show_humidity: config.show_humidity !== false,
       show_name: config.show_name !== false,
+      show_heat_recovery: config.show_heat_recovery !== false,
       show_controls: config.show_controls !== false,
       device: config.device || null,
     };
@@ -262,7 +264,7 @@ class BayernluftCard extends HTMLElement {
         <div class="row">
           <div class="fig"><ha-icon icon="mdi:fan-chevron-down"></ha-icon><div><div class="lbl">${cardEsc(t.supply)}</div><div class="val" data-k="in"></div></div>${this._stepHtml("in")}</div>
           <div class="fig"><ha-icon icon="mdi:fan-chevron-up"></ha-icon><div><div class="lbl">${cardEsc(t.extract)}</div><div class="val" data-k="out"></div></div>${this._stepHtml("out")}</div>
-          <div class="fig"><ha-icon icon="mdi:heat-wave"></ha-icon><div><div class="lbl">${cardEsc(t.heatRecovery)}</div><div class="val" data-k="eff"></div></div></div>
+          ${this._config.show_heat_recovery ? `<div class="fig"><ha-icon icon="mdi:heat-wave"></ha-icon><div><div class="lbl">${cardEsc(t.heatRecovery)}</div><div class="val" data-k="eff"></div></div></div>` : ""}
         </div>
         <div class="hint" hidden></div>
         ${this._controlsHtml()}

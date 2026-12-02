@@ -32,6 +32,12 @@ const TEXT = {
     adding: "befeuchtet",
     perDay: "pro Tag",
     noFlags: "Keine Besonderheiten",
+    outside: "Außen",
+    room: "Raum",
+    exhaust: "Fortluft",
+    supplyFan: "Zuluft-Lüfter",
+    extractFan: "Abluft-Lüfter",
+    heatRecoveryShort: "WRG",
     flags: {
       frost_protection: "Frostschutz aktiv",
       defrost: "Abtaubetrieb",
@@ -128,6 +134,12 @@ const TEXT = {
     adding: "humidifying",
     perDay: "per day",
     noFlags: "Nothing special",
+    outside: "Outside",
+    room: "Room",
+    exhaust: "Exhaust air",
+    supplyFan: "Supply fan",
+    extractFan: "Extract fan",
+    heatRecoveryShort: "Recovery",
     flags: {
       frost_protection: "Frost protection active",
       defrost: "Defrosting",
@@ -470,8 +482,13 @@ class BayernluftPanel extends HTMLElement {
         if (!state || Number.isNaN(value)) el.textContent = "–";
         else
           el.textContent = `${value <= 0 ? t.removing : t.adding} ${this._num(Math.abs(value), 0)} g ${t.perDay}`;
-      } else if (kind === "stage") {
-        el.textContent = this._stageText(device);
+      } else if (kind === "flow") {
+        this._updateFlow(el, device);
+      } else if (kind === "transport-value" || kind === "transport-word") {
+        const value = Number(this._state(device, "humidity_transport")?.state);
+        if (!Number.isFinite(value)) el.textContent = "–";
+        else if (kind === "transport-value") el.textContent = `${this._num(Math.abs(value), 0)} g ${t.perDay}`;
+        else el.textContent = value <= 0 ? t.removing : t.adding;
       } else if (kind === "flags") {
         const active = FLAG_KEYS.filter((key) => this._isOn(device, key));
         el.innerHTML = active.length
@@ -492,20 +509,85 @@ class BayernluftPanel extends HTMLElement {
     }
   }
 
-  _stageText(device) {
+  // Symbolic unit: outdoor air (left top) crosses the room air (right top) in the
+  // heat exchanger and leaves as supply air (right bottom); the room air leaves as
+  // exhaust air (left bottom). Values sit at the four ends, the fans turn with
+  // their stage, the flow marks move with it.
+  _flowHtml(device, index) {
     const t = this._t;
-    const fan = this._state(device, "ventilation", "fan");
-    const stage = this._state(device, "fan_stage")?.state;
-    if (fan && fan.state === "off") {
-      // control off while fans run: supply and extract set apart
-      const supply = Number(this._state(device, "fan_stage_supply")?.state);
-      const extract = Number(this._state(device, "fan_stage_extract")?.state);
-      if (supply > 0 || extract > 0)
-        return `${t.split} · ${t.supply} ${this._num(supply, 0)} / ${t.extract} ${this._num(extract, 0)}`;
-      return t.off;
+    const c = this._colors;
+    const exhaust = this._hass?.themes?.darkMode ? "#a97c63" : "#b98a70";
+    const hum = device.capabilities?.humidity;
+    const live = (key, digits = 1) =>
+      `<span data-live="value" data-device="${index}" data-key="${key}" data-digits="${digits}">–</span>`;
+    const humLine = (side) =>
+      hum ? `<div class="sub">${live(`humidity_${side}`)} · ${live(`absolute_humidity_${side}`)}</div>` : "";
+    const end = (cls, color, caption, body) =>
+      `<div class="end ${cls}" style="--c:${color}"><div class="cap">${esc(caption)}</div>${body}</div>`;
+    const pathIn = "M0,50 H70 C110,50 115,100 150,100 C185,100 190,150 230,150 H300";
+    const pathOut = "M300,50 H230 C190,50 185,100 150,100 C115,100 110,150 70,150 H0";
+    const blade = "M0,-11 C5,-10 5,-3 0,0 C-5,-3 -5,-10 0,-11 Z";
+    const fan = (x, y, side) => `
+      <g class="fan fan-${side}" transform="translate(${x} ${y})"><title></title>
+        <circle class="hub" r="15"></circle>
+        <g class="blades"><circle r="12" fill="none"></circle>
+          <path d="${blade}"></path><path d="${blade}" transform="rotate(120)"></path><path d="${blade}" transform="rotate(240)"></path>
+        </g>
+      </g>`;
+    const id = `bl-${index}`;
+    return `
+      <div class="flow" data-live="flow" data-device="${index}">
+        <div class="side-cap out">${esc(t.outside)}</div>
+        <div class="side-cap room">${esc(t.room)}</div>
+        ${end("a", c.blue, t.outdoor, `<div class="val">${live("temperature_outdoor")}</div>`)}
+        ${end("b", c.orange, t.extract, `<div class="val">${live("temperature_extract")}</div>${humLine("extract")}`)}
+        <div class="unit">
+          <svg viewBox="0 0 300 200" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="${id}-in" x1="0" x2="1"><stop offset="0" stop-color="${c.blue}"></stop><stop offset="1" stop-color="${c.green}"></stop></linearGradient>
+              <linearGradient id="${id}-out" x1="0" x2="1"><stop offset="0" stop-color="${exhaust}"></stop><stop offset="1" stop-color="${c.orange}"></stop></linearGradient>
+            </defs>
+            <rect class="body" x="22" y="8" width="256" height="184" rx="22"></rect>
+            <path class="stream" d="${pathOut}" stroke="url(#${id}-out)"></path>
+            <path class="stream" d="${pathIn}" stroke="url(#${id}-in)"></path>
+            <path class="dash dash-out" d="${pathOut}"></path>
+            <path class="dash dash-in" d="${pathIn}"></path>
+            <rect class="hx" x="114" y="64" width="72" height="72" rx="12" transform="rotate(45 150 100)"></rect>
+            ${fan(258, 150, "in")}
+            ${fan(258, 50, "out")}
+          </svg>
+          <div class="wrg"><div class="cap">${esc(t.heatRecoveryShort)}</div><div class="val">${live("heat_recovery")}</div></div>
+        </div>
+        ${end(
+          "c",
+          exhaust,
+          t.exhaust,
+          hum
+            ? `<div class="val" data-live="transport-value" data-device="${index}">–</div><div class="sub" data-live="transport-word" data-device="${index}"></div>`
+            : "",
+        )}
+        ${end("d", c.green, t.supply, `<div class="val">${live("temperature_supply")}</div>${humLine("supply")}`)}
+      </div>
+      <div class="flags" data-live="flags" data-device="${index}"></div>`;
+  }
+
+  _updateFlow(el, device) {
+    const t = this._t;
+    for (const [side, key, label] of [
+      ["in", "fan_stage_supply", t.supplyFan],
+      ["out", "fan_stage_extract", t.extractFan],
+    ]) {
+      const value = Number(this._state(device, key)?.state);
+      const stage = Number.isFinite(value) ? value : 0;
+      const flow = stage > 0 ? `${(8 / stage).toFixed(2)}s` : "0s";
+      const spin = stage > 0 ? `${(5 / stage).toFixed(2)}s` : "0s";
+      if (el.style.getPropertyValue(`--flow-${side}`) !== flow) el.style.setProperty(`--flow-${side}`, flow);
+      if (el.style.getPropertyValue(`--spin-${side}`) !== spin) el.style.setProperty(`--spin-${side}`, spin);
+      el.classList.toggle(`stop-${side}`, stage <= 0);
+      const title = el.querySelector(`.fan-${side} title`);
+      const text = `${label}: ${t.stage} ${Number.isFinite(value) ? value : "–"}`;
+      if (title && title.textContent !== text) title.textContent = text;
     }
-    const mode = fan?.attributes?.preset_mode === "auto" ? t.automatic : this._isOn(device, "stage_frozen") ? t.fixed : "";
-    return `${t.stage} ${stage ?? "–"}${mode ? ` · ${mode}` : ""}`;
   }
 
   async _buildOverview(main) {
@@ -515,27 +597,9 @@ class BayernluftPanel extends HTMLElement {
       const section = document.createElement("section");
       section.className = "device-block";
       const hum = device.capabilities?.humidity;
-      const live = (key, digits = 1) =>
-        `<span data-live="value" data-device="${index}" data-key="${key}" data-digits="${digits}">–</span>`;
       section.innerHTML = `
         <h2>${esc(device.name)} <span data-live="connection" data-device="${index}" class="chip conn"></span></h2>
-        <div class="grid">
-          <div class="card airflow">
-            <div class="air outdoor"><div class="label">${esc(t.outdoor)}</div><div class="big">${live("temperature_outdoor")}</div></div>
-            <div class="arrow" aria-hidden="true">→</div>
-            <div class="air supply"><div class="label">${esc(t.supply)}</div><div class="big">${live("temperature_supply")}</div>
-              ${hum ? `<div class="small">${live("humidity_supply")} · ${live("absolute_humidity_supply")}</div>` : ""}</div>
-            <div class="air extract"><div class="label">${esc(t.extract)}</div><div class="big">${live("temperature_extract")}</div>
-              ${hum ? `<div class="small">${live("humidity_extract")} · ${live("absolute_humidity_extract")}</div>` : ""}</div>
-          </div>
-          <div class="card hero">
-            <div class="label">${esc(t.heatRecovery)}</div>
-            <div class="hero-value">${live("heat_recovery")}</div>
-            <div class="small" data-live="stage" data-device="${index}"></div>
-            ${hum ? `<div class="small" data-live="transport" data-device="${index}"></div>` : ""}
-            <div class="flags" data-live="flags" data-device="${index}"></div>
-          </div>
-        </div>
+        <div class="card flow-card">${this._flowHtml(device, index)}</div>
         <div class="grid controls"></div>
         ${hum ? `<div class="grid today"></div>` : ""}`;
       main.append(section);
@@ -546,7 +610,13 @@ class BayernluftPanel extends HTMLElement {
         // The dashboard card brings all controls: on/off, automatic, stage, timer,
         // supply/extract apart, with the same guards and confirmations.
         const card = document.createElement("bayernluft-card");
-        card.setConfig({ device: device.entry_id, show_graph: false, show_humidity: false, show_name: false });
+        card.setConfig({
+          device: device.entry_id,
+          show_graph: false,
+          show_humidity: false,
+          show_name: false,
+          show_heat_recovery: false,
+        });
         card.hass = this._hass;
         this._cards.push(card);
         const wrap = document.createElement("div");
@@ -1134,11 +1204,46 @@ const STYLE = `
   .muted { color: var(--secondary-text-color); }
   .small { font-size: 13px; }
   .big { font-size: 26px; font-weight: 500; }
-  .hero-value { font-size: 48px; font-weight: 500; line-height: 1.1; margin: 4px 0; }
   .stat-value { font-size: 24px; font-weight: 500; margin-top: 4px; }
-  .airflow { display: grid; grid-template-columns: 1fr auto 1fr 1fr; align-items: center; gap: 8px; }
-  .airflow .arrow { color: var(--secondary-text-color); font-size: 22px; }
-  @media (max-width: 500px) { .airflow { grid-template-columns: 1fr 1fr; } .airflow .arrow { display: none; } }
+  .flow-card { margin-bottom: 12px; container-type: inline-size; }
+  .flow { display: grid; gap: 8px 14px; align-items: center;
+          grid-template-columns: minmax(130px, 1fr) minmax(240px, 1.8fr) minmax(130px, 1fr);
+          grid-template-rows: auto 1fr 1fr; grid-template-areas: "co unit cr" "a unit b" "c unit d"; }
+  .flow .side-cap { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--secondary-text-color); }
+  .flow .side-cap.out { grid-area: co; }
+  .flow .side-cap.room { grid-area: cr; text-align: right; }
+  .flow .end.a { grid-area: a; } .flow .end.b { grid-area: b; } .flow .end.c { grid-area: c; } .flow .end.d { grid-area: d; }
+  .end { border-radius: 10px; padding: 8px 12px; border-left: 4px solid var(--c);
+         background: color-mix(in srgb, var(--c) 12%, transparent); }
+  .end.b, .end.d { border-left: 0; border-right: 4px solid var(--c); text-align: right; }
+  .end .cap { font-size: 12px; color: var(--secondary-text-color); }
+  .end .val { font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .end .sub { font-size: 12.5px; color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
+  .flow .unit { grid-area: unit; position: relative; }
+  .flow .unit svg { display: block; width: 100%; height: auto; max-height: 280px; }
+  .flow .body { fill: var(--secondary-background-color); opacity: 0.6; }
+  .flow .stream { fill: none; stroke-width: 16; }
+  .flow .dash { fill: none; stroke: #fff; stroke-opacity: 0.65; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 13; }
+  .flow .dash-in { animation: bl-flow var(--flow-in, 2s) linear infinite; }
+  .flow .dash-out { animation: bl-flow var(--flow-out, 2s) linear infinite; }
+  .flow.stop-in .dash-in, .flow.stop-out .dash-out { animation: none; stroke-opacity: 0; }
+  @keyframes bl-flow { to { stroke-dashoffset: -28; } }
+  .flow .hx { fill: var(--card-background-color, #fff); stroke: var(--divider-color); stroke-width: 1.5; }
+  .flow .fan .hub { fill: var(--card-background-color, #fff); stroke: var(--divider-color); stroke-width: 1.5; }
+  .flow .fan .blades { fill: var(--secondary-text-color); transform-box: fill-box; transform-origin: center; }
+  .flow .fan-in .blades { animation: bl-spin var(--spin-in, 1s) linear infinite; }
+  .flow .fan-out .blades { animation: bl-spin var(--spin-out, 1s) linear infinite; }
+  .flow.stop-in .fan-in .blades, .flow.stop-out .fan-out .blades { animation: none; }
+  @keyframes bl-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .flow .dash, .flow .fan .blades { animation: none !important; } }
+  .flow .wrg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
+  .flow .wrg .cap { font-size: 11px; color: var(--secondary-text-color); }
+  .flow .wrg .val { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  @container (max-width: 560px) {
+    .flow { grid-template-columns: 1fr 1fr; grid-template-rows: auto; grid-template-areas: "unit unit" "a b" "c d"; }
+    .flow .side-cap { display: none; }
+    .end .val { font-size: 19px; }
+  }
   .flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 2px 8px; border-radius: 12px;
           background: var(--secondary-background-color); color: var(--primary-text-color); font-weight: 400; }

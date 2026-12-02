@@ -44,7 +44,7 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
   - **Feuerstätte im Raum** (Option, Standard aus): Abluft nie über Zuluft – für raumluftabhängige Heizungen/Öfen, bei denen Unterdruck Abgas in den Raum ziehen kann. Dann auch AutoAdapt am Gerät aus lassen (Herstellervorgabe)
   - Einzelregler Zu-/Abluft/Frostschutz-Lüfter als Entitäten (standardmäßig deaktiviert, gleiche Schutzregeln)
 - Auswertungen: Wasser ausgelüftet (L), gelernter Volumenstrom, zurückgewonnene Wärme (Schätzung), optional Firmware-Anzeige
-- **Seitenleisten-Panel „Bayernluft“** mit Übersicht (samt derselben Bedienung wie die Karte), Verlauf, Auswertung und Gerät (Infos, Verbindung, gelernter Volumenstrom, Betriebsstunden je Stufe; in den Optionen abschaltbar)
+- **Seitenleisten-Panel „Bayernluft“** mit Übersicht (Luftstrom-Grafik mit allen Messwerten, dazu dieselbe Bedienung wie die Karte), Verlauf, Auswertung und Gerät (Infos, Verbindung, gelernter Volumenstrom, Betriebsstunden je Stufe; in den Optionen abschaltbar)
 - **Dashboard-Karte** für jedes Dashboard – wird automatisch geladen, im Karten-Editor unter „Bayernluft“:
 
   ```yaml
@@ -93,7 +93,7 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
   - **Fireplace in the room** (option, off by default): extract never above supply – for open-flue heaters/stoves where underpressure can draw flue gas into the room. Then also leave AutoAdapt off on the unit (manufacturer's rule)
   - Single supply/extract/frost-fan values as entities (disabled by default, same guards)
 - Analytics: water removed (L), learned air flow, recovered heat (estimate), optional firmware display
-- **Sidebar panel "Bayernluft"** with overview (including the same controls as the card), history, analysis and device (info, connection, learned air flow, operating hours per stage; can be switched off in the options)
+- **Sidebar panel "Bayernluft"** with overview (air-flow diagram with all readings, plus the same controls as the card), history, analysis and device (info, connection, learned air flow, operating hours per stage; can be switched off in the options)
 - **Dashboard card** for any dashboard – loaded automatically, in the card picker under **Add card → "By card"** as "Bayernluft" (`type: custom:bayernluft-card`, options as above). Controls: **A** releases the automatic, **1–10** sets a fixed stage for supply and extract, **on/off** switches the unit control (switching off needs a second tap, since it also stops the frost protection), **+1 h** starts or extends the timer, **−/+** next to supply and extract sets them apart (first time with a confirmation, since the control goes off; "→ back to automatic" switches it on again). The operating mode (comfort, basement, timed) is set on the unit and only shown.
 - Planned: import of the SD logger – see [docs/PLAN.md](docs/PLAN.md) (German)
 

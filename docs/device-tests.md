@@ -46,6 +46,14 @@ Anlass: Der Besitzer will einen leichten Überdruck (Zuluft > Abluft), im Raum s
 - Wirkung: Die Temperatur am Frischluft-Eintritt (bei laufendem Frostschutz-Lüfter = Mischluft) stieg von 3,6 auf 4,5 °C bei Stellwert 20–25. Die Beimischung wirkt; mit Sommer-Einschub war vorher keine Änderung zu sehen.
 - Bei echtem Frost (unter −1 °C) steht der Praxistest der Regelung noch aus.
 
+## Wiederherstellen nach Stromausfall (07.12.2026, 0.1.15)
+
+- 20:08, mit OK des Besitzers: Netzteil gezogen und nach etwa 10 s wieder eingesteckt; vorher getrennter Betrieb Zuluft 10 / Abluft 8, Frostschutz-Lüfter 10 (Frischluft −0,8 °C). Keine Taste gedrückt, nichts über HA bedient. Gerät lesend alle 3 s abgefragt.
+- 20:08:15 Gerät weg; 20:08:36 wieder da: Regelung aus, beide Motoren `0`, Frostschutzausgang `0`. Das Gerät lief in den folgenden zwei Minuten **nicht** von selbst an.
+- 20:10:37 Integration: Zuluft 10, Abluft 8 (Regelung bleibt aus) – zwei Minuten nach der Rückkehr, wie vorgesehen; Benachrichtigung „Betrieb wiederhergestellt“. ✅
+- Kein neues Firmware-Update (WSCR264900 ist aktuell). Im HA-Log einmal „Timeout“ während des Ausfalls (Meldung des Coordinators, erwartet).
+- Frostschutz-Lüfter danach `0`: Die Frischluft lag mit −0,8 °C im Band zwischen −1 und +1 °C, in dem der Stellwert gehalten wird; er steigt wieder ab −1 °C (wie beim Gerät selbst).
+
 ## Stromausfall und Firmware-Update (07.12.2026, Beobachtung)
 
 - Kein Test von uns: Der Besitzer hat vor dem Einstecken der SD-Karte das Netzteil getrennt (getrennter Betrieb Zuluft 10 / Abluft 8 lief).

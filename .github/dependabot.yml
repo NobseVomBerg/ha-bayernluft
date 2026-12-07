@@ -1,10 +1,19 @@
 version: 2
+
+# One combined pull request per week for all version updates
+# (Python packages and GitHub Actions). Security updates still come
+# as separate pull requests so they are not held back.
+multi-ecosystem-groups:
+  weekly:
+    schedule:
+      interval: weekly
+
 updates:
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: weekly
+    patterns: ["*"]
+    multi-ecosystem-group: weekly
   - package-ecosystem: pip
     directory: /
-    schedule:
-      interval: weekly
+    patterns: ["*"]
+    multi-ecosystem-group: weekly

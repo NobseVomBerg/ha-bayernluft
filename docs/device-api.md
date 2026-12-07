@@ -42,7 +42,9 @@ Alle Vorlagen sind Dateien im Gerät und können vom Nutzer geändert werden. Un
 | `Humidity_Transport` | Feuchtetransport, **negativ = ausgelüftetes Wasser** | g/24 h |
 | `FrostschutzAktiv`, `AbtauMode`, `SpeedFrozen`, `TimerActiv`, `QuerlueftungAktiv`, `VermieterMode` | Zustandsmerker | `0`/`1` |
 
-Fehlende Fühler melden `0`. Die laufende Stufe steht nicht im JSON (nur die Motorstufen); `live.js` würde `Stufe`/`SollStufe` auswerten, wenn vorhanden.
+Fehlende Fühler melden `0`. Die laufende Stufe steht bei WSCR264602 nicht im JSON (nur die Motorstufen); `live.js` wertet `Stufe`/`SollStufe` aus, wenn vorhanden.
+
+**Seit WSCR264900** (07.12.2026) kommen dazu: `Stufe`, `SollStufe` (laufende Stufe; bei Regelung aus `0`), `Kanal` (WLAN-Kanal), `BSSID` (MAC des Access Points → in der Diagnose geschwärzt), `LastTemplate`, `LastTemplateEdited` (zuletzt geladene Vorlage, leer). Alle bisherigen Felder sind unverändert.
 
 Plausibilitätsprüfung: WRG = (T<sub>Zuluft</sub> − T<sub>Außen</sub>) / (T<sub>Abluft</sub> − T<sub>Außen</sub>), z. B. (13,0 − 3,5) / (15,8 − 3,5) = 77,2 %.
 
@@ -122,6 +124,12 @@ Geprüft am 30.11.2026 an WSCR264602 (Tests 1–6 in [device-tests.md](device-te
 ### Betriebsart (Systemmodus)
 
 Kein eigener Befehl. Die Einstellungsseite `lcconfig.html` liefert den ganzen Parameterblock (128 Byte, Hex in `<textarea id="BinData">`) und speichert ihn per POST (multipart: `BinData`, `Zusatz=Daten auf Controller laden`, `expname`). Byte 12 = Systemmodus: 0 ohne Feuchtesensoren (Gerät meldet „Zeitgesteuert“), 1 Kellermodus, 2 Behaglichkeitsmodus. Die Integration liest den Block frisch, ändert nur Byte 12, schreibt ihn ohne Neustart zurück und liest zur Kontrolle erneut (`async_set_system_mode`). Die Sprungmarken oben auf der Seite (Timer, Kellermodus, …) sind nur Anker innerhalb der Seite.
+
+## Verhalten nach Stromausfall und Firmware-Update (07.12.2026)
+
+- **Stromausfall** (Netzteil getrennt, Regelung war aus, getrennt Zuluft 10 / Abluft 8): Nach dem Wiedereinschalten meldete das Gerät Regelung aus, beide Motorstufen `0`. Die getrennten Stufen bleiben nicht erhalten, die Lüfter liefen nicht von selbst an; der Besitzer hat nach einigen Sekunden die Ein/Aus-Taste gedrückt → Automatik, Stufe 4. Ob das Gerät später von selbst in der Automatik angelaufen wäre, ist offen – die getrennten Stufen wären so oder so verloren. Die Integration stellt deshalb den vorherigen Betrieb wieder her (Option, siehe README).
+- **Auto-Update**: In den WLAN-Einstellungen (`ipconfig.html`, Abschnitt „Automatik“) ist „Beim Neustart nach Firmware-Update suchen“ ab Werk an. Rund 2 Minuten nach dem Start hat das Gerät WSCR264900 geladen und das WLAN-Modul neu gestartet; die Lüfter liefen dabei weiter. Den Verlauf führt das Gerät in `fw_verlauf.txt` (interner Speicher, Datei-Browser).
+- `wlan.csv` auf der SD-Karte zeigt beide Starts (Verbindungen um 18:36 und 18:38).
 
 ## Nie aufrufen
 

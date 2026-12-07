@@ -46,6 +46,12 @@ Anlass: Der Besitzer will einen leichten Überdruck (Zuluft > Abluft), im Raum s
 - Wirkung: Die Temperatur am Frischluft-Eintritt (bei laufendem Frostschutz-Lüfter = Mischluft) stieg von 3,6 auf 4,5 °C bei Stellwert 20–25. Die Beimischung wirkt; mit Sommer-Einschub war vorher keine Änderung zu sehen.
 - Bei echtem Frost (unter −1 °C) steht der Praxistest der Regelung noch aus.
 
+## Stromausfall und Firmware-Update (07.12.2026, Beobachtung)
+
+- Kein Test von uns: Der Besitzer hat vor dem Einstecken der SD-Karte das Netzteil getrennt (getrennter Betrieb Zuluft 10 / Abluft 8 lief).
+- 18:35:49 Verbindung weg, 18:36:34 wieder da: Regelung aus, beide Motoren `0`; 18:36:38 Ein/Aus-Taste am Gerät → Automatik, Stufe 4. 18:38 Auto-Update auf WSCR264900 (nur WLAN-Modul neu gestartet, Lüfter liefen weiter). 18:42 getrennter Betrieb 10/8 per Handy wieder eingestellt.
+- Integration: einmal „Timeout“ im Log während des Ausfalls, danach selbst wieder verbunden (WebSocket). Folge: Wiederherstellen nach Unterbrechung (0.1.15).
+
 ## Betriebsart über den Parameterblock (02.12.2026)
 
 - 08:16, mit OK des Besitzers; Werkzeug `command_test.py … mode-<n>` (Client `async_set_system_mode`). Vorher Sicherung des Blocks (`local/`, nicht im Repo).

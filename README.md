@@ -51,13 +51,14 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 - Entitäten nur für die Werte, die das Gerät hat (z. B. keine Feuchte-Entitäten ohne Feuchtefühler)
 - Temperaturen, Feuchte, Feuchtetransport, Wärmerückgewinnung, Lüfterstufen, Betriebsart, Betriebsstunden, Zustandsmerker
 - Messwerte höchstens alle 30 s an Home Assistant (einstellbar), Zustandswechsel sofort
-- Diagnose-Download ohne MAC, IP und Gerätenamen
+- Diagnose-Download ohne MAC-Adressen (Gerät und Access Point), IP und Gerätenamen
 - Steuerung: Ein/Aus, Stufe, Automatik, Timer, **Betriebsart** (Behaglichkeits-, Keller-, zeitgesteuerter Modus – als Auswahl in HA und in der Karte; das Gerät speichert dafür seinen ganzen Parameterblock, die Integration ändert darin nur die Betriebsart und prüft das Ergebnis)
 - **Zu- und Abluft getrennt** (z. B. leichter Überdruck: Zuluft über Abluft) – in der Karte mit zwei Stufenleisten oder per Aktion `bayernluft.set_split_stages`. Das Gerät nimmt getrennte Stufen nur bei **ausgeschalteter Geräteregelung** an; dann laufen weder Feuchteautomatik noch sein **Frostschutz**. Darum:
   - **Frostschutz-Übernahme** (Option, Standard an): Die Integration fährt den Frostschutz-Lüfter wie das Gerät – ab −1 °C am Frischluft-Eintritt in 5er-Schritten bis 50, ab +1 °C wieder herunter. Reicht auch der volle Frostschutz 10 Minuten nicht, schaltet sie die Geräteregelung wieder ein (mit Benachrichtigung). So bleiben Lüftung und Überdruck auch bei Frost möglich
   - **Warnung „Raum zu kalt“** (Option, Standard 10 °C, 0 = aus): Binärsensor und Benachrichtigung, wenn die Raumluft (Ablufttemperatur) darunter fällt – z. B. für Wasserleitungen an Außenwänden
   - **Feuerstätte im Raum** (Schalter, Standard aus – auch in Karte und Panel, Ausschalten mit zweitem Tippen): Abluft nie über Zuluft – für raumluftabhängige Heizungen/Öfen, bei denen Unterdruck Abgas in den Raum ziehen kann. Als Entität automatisierbar, z. B. nach dem Strom der Therme (im Sommer aus). Beim Einschalten wird eine laufende Abluft über der Zuluft sofort auf die Zuluftstufe gesenkt. Dann auch AutoAdapt am Gerät aus lassen (Herstellervorgabe)
   - Einzelregler Zu-/Abluft/Frostschutz-Lüfter als Entitäten (standardmäßig deaktiviert, gleiche Schutzregeln)
+- **Betrieb nach Unterbrechung wiederherstellen** (Option, Standard an): Nach einem Stromausfall startet das Gerät mit ausgeschalteter Regelung und stehenden Lüftern – getrennte Stufen gehen verloren, auch wenn es später von selbst in der Automatik anläuft. Läuft das Gerät nach einer Unterbrechung (auch nach einem Neustart von Home Assistant) zwei Minuten lang anders als vorher, stellt die Integration den zuletzt gesehenen Betrieb wieder her (getrennt, Automatik oder feste Stufe) und benachrichtigt. Wer in dieser Zeit selbst über Home Assistant bedient, behält seine Einstellung; war das Gerät vorher aus, bleibt es aus
 - Auswertungen: Wasser ausgelüftet (L), gelernter Volumenstrom, zurückgewonnene Wärme (Schätzung), optional Firmware-Anzeige
 - **Seitenleisten-Panel „Bayernluft“** mit Übersicht (Luftstrom-Grafik mit allen Messwerten, dazu dieselbe Bedienung wie die Karte), Verlauf, Auswertung und Gerät (Infos, Verbindung, gelernter Volumenstrom, Betriebsstunden je Stufe; in den Optionen abschaltbar)
 - **Dashboard-Karte** für jedes Dashboard – wird automatisch geladen, im Karten-Editor unter „Bayernluft“:
@@ -80,6 +81,7 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 ### Gut zu wissen
 
 - Sind mehrere WebSocket-Verbindungen offen (z. B. zusätzlich die Weboberfläche des Geräts), trennt die Firmware sie nach wenigen Sekunden; die Integration verbindet sich sofort neu, und beide teilen sich die Daten (kurze Lücken).
+- Das Gerät sucht ab Werk bei jedem Neustart nach neuer Firmware und spielt sie sofort ein (Weboberfläche des Geräts: WLAN-Einstellungen → Automatik). Wer Firmware-Wechsel lieber selbst bestimmt, schaltet das dort aus und nutzt die Firmware-Anzeige der Integration.
 - Schnittstelle des Geräts: [docs/device-api.md](docs/device-api.md)
 
 ## English
@@ -102,17 +104,22 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 - Entities only for values the unit has (e.g. no humidity entities without humidity sensors)
 - Temperatures, humidity, moisture transport, heat recovery, fan stages, operating mode, operating hours, state flags
 - Measured values reach Home Assistant at most every 30 s (configurable), changes of state at once
-- Diagnostics download without MAC, IP and device name
+- Diagnostics download without MAC addresses (unit and access point), IP and device name
 - Control: on/off, stage, automatic, timer, **operating mode** (comfort, basement, timed – as a select in HA and in the card; the unit stores its whole parameter block for this, the integration changes only the mode in it and checks the result)
 - **Supply and extract apart** (e.g. slight overpressure: supply above extract) – in the card with two stage bars or with the action `bayernluft.set_split_stages`. The unit takes separate stages only while its **control is off**; then neither the humidity automatic nor its **frost protection** runs. Hence:
   - **Frost protection takeover** (option, on by default): the integration runs the frost-protection fan like the unit – from −1 °C at the fresh-air inlet in steps of 5 up to 50, down again from +1 °C. If even the full frost protection is not enough for 10 minutes, it switches the unit control back on (with a notification). Ventilation and overpressure stay possible in frost
   - **"Room too cold" warning** (option, 10 °C by default, 0 = off): binary sensor and notification when the room air (extract air temperature) drops below – e.g. for water pipes near outer walls
   - **Fireplace in the room** (switch, off by default – also in card and panel, switching off needs a second tap): extract never above supply – for open-flue heaters/stoves where underpressure can draw flue gas into the room. Can be automated as an entity, e.g. by the boiler's power draw (off in summer). Switching it on lowers a running extract above supply to the supply stage at once. Then also leave AutoAdapt off on the unit (manufacturer's rule)
   - Single supply/extract/frost-fan values as entities (disabled by default, same guards)
+- **Restore the operation after an interruption** (option, on by default): after a power cut the unit starts with its control off and the fans stopped – separate stages are lost, even if it later starts its automatic by itself. If the unit runs differently for two minutes after an interruption (also after a Home Assistant restart), the integration restores the last operation it saw (separate, automatic or a fixed stage) and sends a notification. If you operate it through Home Assistant in the meantime, your setting stays; if the unit was off before, it stays off
 - Analytics: water removed (L), learned air flow, recovered heat (estimate), optional firmware display
 - **Sidebar panel "Bayernluft"** with overview (air-flow diagram with all readings, plus the same controls as the card), history, analysis and device (info, connection, learned air flow, operating hours per stage; can be switched off in the options)
 - **Dashboard card** for any dashboard – loaded automatically, in the card picker under **Add card → "By card"** as "Bayernluft" (`type: custom:bayernluft-card`, options as above). Controls: **on/off** (switching off needs a second tap) and **+1 h** (timer) at the top; below, one **stage bar 1–10 each for supply and extract**. A **bracket** on the right links the bars: closed, a tap sets both fans; open, each bar sets only its fan (first time with a confirmation, since the unit control goes off); a tap on the open bracket sets both to the supply stage again. **Auto** releases the automatic and closes the bracket. In narrow cards bracket and Auto become buttons below the bars. The operating mode can be switched at the top right.
 - Planned: import of the SD logger – see [docs/PLAN.md](docs/PLAN.md) (German)
+
+### Good to know
+
+- By default the unit looks for new firmware on every restart and installs it at once (unit's web interface: WLAN settings → automatic). If you prefer to decide on firmware changes yourself, switch that off there and use the integration's firmware display.
 
 ## Hinweis / Disclaimer
 

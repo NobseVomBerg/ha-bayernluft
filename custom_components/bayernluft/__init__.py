@@ -119,7 +119,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: BayernluftConfigEntry) -
 
     live_coordinator = BayernluftLiveCoordinator(hass, entry, client, live)
     await live_coordinator.async_load_analytics()
+    await live_coordinator.async_load_run_state()
     entry.async_on_unload(live_coordinator.async_save_analytics)
+    entry.async_on_unload(live_coordinator.async_cancel_restore)
     hours_coordinator = await _async_setup_hours(hass, entry, client)
 
     firmware_coordinator: BayernluftFirmwareCoordinator | None = None
@@ -175,5 +177,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: BayernluftConfigEntry) 
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: BayernluftConfigEntry) -> None:
-    """Delete the stored running totals when the entry is removed."""
-    await Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.analytics").async_remove()
+    """Delete the stored running totals and the last operation when the entry is removed."""
+    for name in ("analytics", "run_state"):
+        await Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.{name}").async_remove()

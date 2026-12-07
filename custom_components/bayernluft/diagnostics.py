@@ -1,4 +1,4 @@
-"""Diagnostics of the Bayernluft integration (MAC, IP, name and password redacted)."""
+"""Diagnostics of the Bayernluft integration (MACs, IP, name and password redacted)."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ TO_REDACT = {
     KEY_DEVICE_NAME,
     KEY_LOCAL_IP,
     KEY_MAC,
+    "BSSID",  # MAC of the WLAN access point, sent since WSCR264900
     "title",
     "unique_id",
 }
@@ -63,6 +64,7 @@ async def async_get_config_entry_diagnostics(
                 },
             },
             "firmware_latest": runtime.firmware.data if runtime.firmware else None,
+            "run_state": live.run_state.to_dict() if live.run_state else None,
             "live_raw": dict(live.data.raw) if live.data else None,
             "operating_hours": (
                 dict(hours.data.minutes_per_stage) if hours is not None and hours.data else None

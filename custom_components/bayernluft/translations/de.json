@@ -62,6 +62,7 @@
           "show_panel": "Seitenleisten-Panel anzeigen",
           "frost_guard": "Frostschutz im getrennten Betrieb übernehmen",
           "room_min_temperature": "Warnung „Raum zu kalt“ unter",
+          "restore_after_interruption": "Nach Unterbrechung vorherigen Betrieb wiederherstellen",
           "redetect": "Sensoren neu erkennen"
         },
         "data_description": {
@@ -72,6 +73,7 @@
           "show_panel": "Die Seite „Bayernluft“ in der Seitenleiste. Die Dashboard-Karte „Bayernluft“ gibt es immer.",
           "frost_guard": "Bei getrennten Zu-/Abluftstufen ist die Geräteregelung aus und damit auch ihr Frostschutz. Dann fährt die Integration den Frostschutz-Lüfter wie das Gerät (ab −1 °C am Frischluft-Eintritt in 5er-Schritten bis 50, ab +1 °C wieder herunter). Reicht auch der volle Frostschutz 10 Minuten lang nicht, schaltet sie die Geräteregelung wieder ein und benachrichtigt. Aus: Der Frostschutz liegt bei dir.",
           "room_min_temperature": "Benachrichtigung und Binärsensor, wenn die Raumluft (Ablufttemperatur) darunter fällt – z. B. wegen Wasserleitungen an Außenwänden. 0 = aus.",
+          "restore_after_interruption": "Nach einem Stromausfall startet das Gerät mit ausgeschalteter Regelung und stehenden Lüftern, getrennte Zu-/Abluftstufen gehen verloren. Ist das Gerät nach einer Unterbrechung (auch nach einem Neustart von Home Assistant) zwei Minuten lang anders als vorher, stellt die Integration den zuletzt gesehenen Betrieb wieder her (getrennt, Automatik oder feste Stufe) und benachrichtigt. Bedienst du in dieser Zeit selbst etwas über Home Assistant, unterbleibt das. War das Gerät vorher aus, bleibt es aus.",
           "redetect": "Prüft erneut, welche Sensoren das Gerät hat (z. B. nach Nachrüsten von Feuchtefühlern), und lädt die Integration neu."
         }
       }

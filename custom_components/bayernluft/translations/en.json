@@ -62,6 +62,7 @@
           "show_panel": "Show sidebar panel",
           "frost_guard": "Take over frost protection in split operation",
           "room_min_temperature": "Warn \"room too cold\" below",
+          "restore_after_interruption": "Restore the previous operation after an interruption",
           "redetect": "Detect sensors again"
         },
         "data_description": {
@@ -72,6 +73,7 @@
           "show_panel": "The \"Bayernluft\" sidebar page. The dashboard card \"Bayernluft\" is always available.",
           "frost_guard": "With separate supply/extract stages the unit control is off, and so is its frost protection. Then the integration runs the frost-protection fan like the unit does (from −1 °C at the fresh-air inlet in steps of 5 up to 50, down again from +1 °C). If even the full frost protection is not enough for 10 minutes, it switches the unit control back on and sends a notification. Off: frost protection is up to you.",
           "room_min_temperature": "Notification and binary sensor when the room air (extract air temperature) drops below this – e.g. for water pipes near outer walls. 0 = off.",
+          "restore_after_interruption": "After a power cut the unit starts with its control off and the fans stopped; separate supply/extract stages are lost. If the unit runs differently for two minutes after an interruption (also after a Home Assistant restart), the integration restores the last operation it saw (separate, automatic or a fixed stage) and sends a notification. If you operate it through Home Assistant in the meantime, nothing is restored. If the unit was off before, it stays off.",
           "redetect": "Checks again which sensors the unit has (e.g. after fitting humidity sensors) and reloads the integration."
         }
       }

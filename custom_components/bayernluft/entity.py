@@ -47,6 +47,8 @@ async def async_send_commands(
     coordinator: BayernluftLiveCoordinator, *commands: Callable[[], Awaitable[None]]
 ) -> None:
     """Send commands in order, then read the result back at once."""
+    # the owner's choice wins over a pending restore after an interruption
+    coordinator.async_user_command()
     try:
         for command in commands:
             await command()

@@ -25,6 +25,7 @@ from .const import (
     CONF_MEASUREMENT_INTERVAL,
     CONF_POLL_INTERVAL,
     CONF_REDETECT,
+    CONF_RESTORE,
     CONF_ROOM_MIN_TEMP,
     CONF_SHOW_PANEL,
     CONF_USE_HTTPS,
@@ -34,6 +35,7 @@ from .const import (
     DEFAULT_FROST_GUARD,
     DEFAULT_MEASUREMENT_INTERVAL,
     DEFAULT_POLL_INTERVAL,
+    DEFAULT_RESTORE,
     DEFAULT_ROOM_MIN_TEMP,
     DEFAULT_SHOW_PANEL,
     DEFAULT_USE_WEBSOCKET,
@@ -293,6 +295,10 @@ class BayernluftOptionsFlow(OptionsFlowWithReload):
                         mode=selector.NumberSelectorMode.BOX,
                     )
                 ),
+                probatio.Optional(
+                    CONF_RESTORE,
+                    default=current.get(CONF_RESTORE, DEFAULT_RESTORE),
+                ): selector.BooleanSelector(),
                 probatio.Optional(CONF_REDETECT, default=False): selector.BooleanSelector(),
             }
         )

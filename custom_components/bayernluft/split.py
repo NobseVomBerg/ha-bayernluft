@@ -22,9 +22,11 @@ from homeassistant.exceptions import ServiceValidationError
 from .const import (
     CONF_FIREPLACE,
     CONF_FROST_GUARD,
+    CONF_RESTORE,
     CONF_ROOM_MIN_TEMP,
     DEFAULT_FIREPLACE,
     DEFAULT_FROST_GUARD,
+    DEFAULT_RESTORE,
     DEFAULT_ROOM_MIN_TEMP,
     DOMAIN,
 )
@@ -44,6 +46,11 @@ def fireplace_in_room(entry: ConfigEntry) -> bool:
 def frost_takeover_enabled(entry: ConfigEntry) -> bool:
     """Return True if the integration takes over the frost protection (the default)."""
     return bool(entry.options.get(CONF_FROST_GUARD, DEFAULT_FROST_GUARD))
+
+
+def restore_enabled(entry: ConfigEntry) -> bool:
+    """Return True if the last operation is restored after an interruption (the default)."""
+    return bool(entry.options.get(CONF_RESTORE, DEFAULT_RESTORE))
 
 
 def room_min_temperature(entry: ConfigEntry) -> float | None:

@@ -58,12 +58,51 @@ Plausibilitätsprüfung: WRG = (T<sub>Zuluft</sub> − T<sub>Außen</sub>) / (T<
 
 ### Logger-Format (`logdata`)
 
-Laut Parser der Geräteseite `diagramm.html` (mit SD-Karte noch nicht gesehen):
+Geprüft am 07.12.2026 an WSCR264602 mit microSD-Karte (2 GB). Der Logger war in den Einstellungen schon eingeschaltet, Intervall 15 min; nach dem Einstecken legte er `/log/2026.csv` an und schrieb sofort. `diagramm.html` zeigt den Zustand als Text („Zustand Logger: eingeschaltet | Intervall: 15 min | … | SD-Karte: erkannt, … MB gesamt, … MB frei | Datei /log/2026.csv: … Byte“).
 
-- Kopfzeilen: `#von=TT.MM.JJJJ;HH:MM`, `#bis=…`, `#iv=<min>`, `#sep=<Dezimaltrenner>` (Vorgabe `,`), `#jahr=`, `#jahre=`, `#fehler=`.
-- Datenzeilen, `;`-getrennt: Datum; Uhrzeit; Frischluft °C; Abluft °C; Zuluft °C; rel. Feuchte Abluft; rel. Feuchte Zuluft; abs. Feuchte Abluft; abs. Feuchte Zuluft; WRG %; Feuchtetransport g/24 h; *WG (unbekannt)*; Stufe Abluft; Stufe Zuluft; Frostschutz; *ZU (unbekannt)*.
+`logdata?n=5` (Antwort ohne Dateikopf):
+
+```text
+#sep=,
+#jahr=2026
+#iv=15
+#jahre=wlan,2026
+#von=07.12.2026;18:37
+#bis=07.12.2026;18:39
+07.12.2026;18:37;0,5;14,9;9,7;37,3;40,2;4,76;3,70;63,6;-253;-2,63;4;4;0;1
+```
+
+- Kopfzeilen: `#von=TT.MM.JJJJ;HH:MM`, `#bis=…`, `#iv=<min>`, `#sep=<Dezimaltrenner>` (Vorgabe `,`), `#jahr=`, `#jahre=` (alle CSV-Dateien in `/log`, auch `wlan` – keine Jahresdatei), `#fehler=`.
 - Endet die Antwort nicht mit einem Zeilenumbruch, war die Übertragung abgebrochen – letzte Zeile verwerfen.
 - Der Logger schreibt nicht, solange kein Lüfter läuft; eine Datei je Jahr.
+
+Die Jahresdatei (`browser.html?…&download=2026.csv`) beschreibt sich im Kopf selbst (`#`-Zeilen, hier gekürzt; der erste Kopf enthält MAC, Gerätename und Firmware → nie ungekürzt ins Repo):
+
+```text
+# BAYERNLUFT-Datenlogger - MAC: <MAC> - Name: <Name> - Firmware beim Anlegen: WSCR264602
+# Angelegt 07.12.2026 18:37 - Intervall 15 Minuten - Trennzeichen ; - Dezimaltrennzeichen ,
+# Sensoren beim Anlegen: Frischluft=ja Abluft=ja Zuluft=ja
+# Leeres Feld = diese Messgroesse hat das Geraet nicht (kein Sensor) - NICHT 0 rechnen
+# Zustand: 1=System an 2=Abtauen 4=Querlueftung 8=Frostschutz 16=Max-Modus (addiert)
+# Wasser_g24 = momentaner Feuchtetransport in g/24h, negativ = Wasser wird hinausgelueftet
+# Wasser_g   = im Intervall bewegte Menge in g, negativ = hinaus. Spalte einfach summieren.
+Datum;Zeit;T_Frisch;T_Ab;T_Zu;rF_Ab;rF_Zu;absF_Ab;absF_Zu;WRG;Wasser_g24;Wasser_g;St_Ab;St_Zu;St_Frost;Zustand
+```
+
+| Spalte | Inhalt |
+|---|---|
+| `T_Frisch`, `T_Ab`, `T_Zu` | Temperatur Frischluft (Eintritt), Abluft, Zuluft in °C |
+| `rF_Ab`, `rF_Zu` | relative Feuchte Abluft/Zuluft in % |
+| `absF_Ab`, `absF_Zu` | absolute Feuchte Abluft/Zuluft in g/m³ |
+| `WRG` | Wärmerückgewinnung in % |
+| `Wasser_g24` | Feuchtetransport in g/24 h, **negativ = hinausgelüftet** |
+| `Wasser_g` | Menge im Intervall in g (= `Wasser_g24` × Intervall ÷ 1440, geprüft), negativ = hinaus; summierbar |
+| `St_Ab`, `St_Zu`, `St_Frost` | Motorstufe Abluft, Zuluft, Frostschutz-Lüfter |
+| `Zustand` | Bitfeld: 1 System an, 2 Abtauen, 4 Querlüftung, 8 Frostschutz, 16 Max-Modus |
+
+Leere Felder heißen „kein Sensor“, nicht 0. Die ersten beiden Sätze lagen 2 min auseinander (Anlegen der Datei), danach gilt das Intervall.
+
+Daneben schreibt das Gerät `/log/wlan.csv` (`Datum;Uhrzeit;RSSI;Kanal;Zugangspunkt;Ereignis`) mit Verbindungen und Hinweisen wie „Pegel dauerhaft schwach – suche einen besseren Zugangspunkt“. Die Spalte `Zugangspunkt` ist die BSSID des Access Points → nicht ins Repo.
 
 ## Befehle (HTTP-GET auf `/index.html?…`)
 

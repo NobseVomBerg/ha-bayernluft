@@ -100,13 +100,15 @@ Alle Auswertungen entstehen im Backend als Entitäten/Statistiken – sie sind d
 ## Weg zu v1.0
 
 - **v0.1.0b5** (01.12.2026) ist die letzte Funktionsänderung vor 1.0.
-- **Beobachtungswoche 01.–08.12.2026** – geprüft wird am Ende:
-  - HA-Log ohne Fehler/Warnungen von `bayernluft`
-  - WebSocket über Tage stabil, auch nach HA-Neustarts/-Updates und WLAN-Aussetzern
-  - Summen (Wasser, Wärme) und gelernte Volumenströme überstehen Neustarts
-  - Volumenstrom für Stufe 4 gelernt, Wärme-Tageswerte plausibel
-  - Panel und Karte zeigen mit mehreren Tagen Daten sinnvolle Diagramme
-- **Firmware WSCR264900** (Auto-Update am 07.12.2026): neue Live-Felder `Stufe`/`SollStufe` – die Lüfterstufe kommt jetzt vom Gerät statt aus den Motorstufen (bei Regelung aus `0`); bei der Prüfung Karte, Panel und Lüfter-Entität darauf ansehen. `BSSID` in der Diagnose geschwärzt.
+- **Beobachtungswoche 01.–08.12.2026** – Ergebnis der Prüfung am 08.12.2026 (Version 0.1.15, HA 2026.12.0):
+  - ✅ HA-Log: Das Core-Log der ganzen Woche enthält von `custom_components.bayernluft` nur zwei „Timeout“-Fehler am 07.12. (18:35 und 20:08), beide während der Stromunterbrechungen.
+  - ✅ WebSocket: 99,99 % der Zeit verbunden; 17 Neuverbindungen (HA-Neustarts, Releases, zwei Stromunterbrechungen), zusammen unter einer Minute. Seit dem letzten Start jede Sekunde ein Frame, keiner verworfen. Das HA-Update auf 2026.12.0 (08.12., drei Neustarts in der Nacht) lief ohne Befund; das Wiederherstellen hat dabei zu Recht nichts gesendet.
+  - ✅ Summen: Wasser 3,57 L und Wärme 10,2 kWh steigen über alle Neustarts durchgehend (je Tag 0,3–0,6 L und 0,8–1,5 kWh).
+  - ✅ Volumenstrom: Stufe 4 = 10,0 m³/h (200 Messwerte), Stufe 8 = 16,1, Stufe 9 = 18,0, Stufe 10 = 19,6 (38 Messwerte). Die Wärmeleistung von rund 57 W passt zu den Tageswerten (≈ 1,4 kWh).
+  - ◐ Diagramme: Die Statistikdaten hinter Panel und Karte sind plausibel. Die Sichtprüfung im Browser steht aus (Browser war nicht bei HA angemeldet).
+  - ⚠️ Firmware WSCR264900: Das Gerät meldet bei Regelung aus `Stufe` = `0`, auch wenn die Lüfter getrennt laufen. Folgen seit dem 07.12.: Sensor „Lüfterstufe“ zeigt 0 statt 10, der Verlauf „Lüfterstufe“ im Panel ist eine Nulllinie, der Tooltip der Analyse nennt „Stufe 0“, die Lüfter-Entität meldet 0 %. Karte und Geräteschema im Panel sind nicht betroffen (sie nutzen die Zu- und Abluftstufe). Vor 1.0 beheben: Meldet das Gerät `0` und ein Motor läuft, gilt wieder die höhere Motorstufe.
+  - Beobachtung: Der Betriebsstundenzähler des Geräts steht im getrennten Betrieb still (er zählt nur bei Regelung an).
+- **Firmware WSCR264900** (Auto-Update am 07.12.2026): neue Live-Felder `Stufe`/`SollStufe`, `Kanal`, `BSSID` (in der Diagnose geschwärzt), `LastTemplate`, `LastTemplateEdited`.
 - **Vor 1.0 klären:** Frostschutz-Lüfter (`speedFrM`): Befehl ✅ 02.12.2026, Wirkung der Beimischung bei Frost noch zu beobachten (Winter-Einschub prüfen); Zu-/Abluft getrennt: ✅ 01.12.2026; Passwort/HTTPS mit Testpasswort prüfen oder als „ungetestet“ kennzeichnen.
 - **Danach v1.0.0**; SD-Logger-Import als v1.1, sobald eine Karte im Gerät steckt. Optional: Antrag auf Aufnahme in den Marketplace-Katalog (hacs/default).
 

@@ -107,6 +107,27 @@ def test_running_stage_preferred_when_sent() -> None:
     assert live.speed_derived is False
 
 
+def test_stage_zero_with_running_fans_uses_higher_motor() -> None:
+    """WSCR264900 reports stage 0 while the control is off and the fans run separately."""
+    data = live_dict() | {
+        "SystemOn": "0",
+        "Stufe": "0",
+        "SollStufe": "0",
+        "Speed_In": "10",
+        "Speed_Out": "08",
+    }
+    live = parse_live_json(json.dumps(data))
+    assert live.speed == 10
+    assert live.speed_derived is True
+
+
+def test_stage_zero_with_stopped_fans_stays_zero() -> None:
+    data = live_dict() | {"SystemOn": "0", "Stufe": "0", "Speed_In": "00", "Speed_Out": "00"}
+    live = parse_live_json(json.dumps(data))
+    assert live.speed == 0
+    assert live.speed_derived is False
+
+
 def test_derived_stage_uses_higher_motor() -> None:
     data = live_dict() | {"Speed_In": "03", "Speed_Out": "05"}
     assert parse_live_json(json.dumps(data)).speed == 5

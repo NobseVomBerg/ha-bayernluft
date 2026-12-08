@@ -44,7 +44,7 @@ Alle Vorlagen sind Dateien im Gerät und können vom Nutzer geändert werden. Un
 
 Fehlende Fühler melden `0`. Die laufende Stufe steht bei WSCR264602 nicht im JSON (nur die Motorstufen); `live.js` wertet `Stufe`/`SollStufe` aus, wenn vorhanden.
 
-**Seit WSCR264900** (07.12.2026) kommen dazu: `Stufe`, `SollStufe` (laufende Stufe; bei Regelung aus `0`), `Kanal` (WLAN-Kanal), `BSSID` (MAC des Access Points → in der Diagnose geschwärzt), `LastTemplate`, `LastTemplateEdited` (zuletzt geladene Vorlage, leer). Alle bisherigen Felder sind unverändert.
+**Seit WSCR264900** (07.12.2026) kommen dazu: `Stufe`, `SollStufe` (laufende Stufe; bei Regelung aus `0`, auch wenn die Lüfter getrennt laufen – die Integration nimmt dann die höhere Motorstufe), `Kanal` (WLAN-Kanal), `BSSID` (MAC des Access Points → in der Diagnose geschwärzt), `LastTemplate`, `LastTemplateEdited` (zuletzt geladene Vorlage, leer). Alle bisherigen Felder sind unverändert.
 
 Plausibilitätsprüfung: WRG = (T<sub>Zuluft</sub> − T<sub>Außen</sub>) / (T<sub>Abluft</sub> − T<sub>Außen</sub>), z. B. (13,0 − 3,5) / (15,8 − 3,5) = 77,2 %.
 

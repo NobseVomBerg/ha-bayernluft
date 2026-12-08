@@ -154,11 +154,14 @@ def live_from_mapping(raw_in: Mapping[str, object]) -> LiveData:
     speed_out = parse_int(raw.get(KEY_SPEED_OUT))
     speed = parse_int(raw.get(KEY_SPEED, raw.get(KEY_SPEED_TARGET)))
     speed_derived = False
-    if speed is None and (speed_in is not None or speed_out is not None):
-        # The running stage is not exported (WSCR264602). The device derives both
-        # motor stages from it; AutoAdapt only throttles the supply air, so the
-        # higher of the two is the best estimate.
-        speed = max(v for v in (speed_in, speed_out) if v is not None)
+    motors = [value for value in (speed_in, speed_out) if value is not None]
+    if motors and (speed is None or (speed == 0 and max(motors) > 0)):
+        # The running stage is not exported (WSCR264602), or the device reports 0
+        # because its control is off while the fans run at separate stages
+        # (WSCR264900). The device derives both motor stages from the stage;
+        # AutoAdapt only throttles the supply air, so the higher of the two is
+        # the best estimate.
+        speed = max(motors)
         speed_derived = True
 
     return LiveData(

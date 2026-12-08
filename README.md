@@ -2,10 +2,10 @@
 
 [![Validate](https://github.com/NobseVomBerg/ha-bayernluft/actions/workflows/validate.yml/badge.svg)](https://github.com/NobseVomBerg/ha-bayernluft/actions/workflows/validate.yml)
 [![Tests](https://github.com/NobseVomBerg/ha-bayernluft/actions/workflows/tests.yml/badge.svg)](https://github.com/NobseVomBerg/ha-bayernluft/actions/workflows/tests.yml)
-[![Release](https://img.shields.io/github/v/release/NobseVomBerg/ha-bayernluft?include_prereleases&sort=date)](https://github.com/NobseVomBerg/ha-bayernluft/releases)
+[![Release](https://img.shields.io/github/v/release/NobseVomBerg/ha-bayernluft?sort=date)](https://github.com/NobseVomBerg/ha-bayernluft/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-> **Status: Beta** – v1.0 nach einer Woche Alltagsbetrieb / v1.0 after a week of everyday use.
+> **Status: stabil / stable** – v1.0 nach einer Woche Alltagsbetrieb an einem Gerät geprüft / v1.0, checked in a week of everyday use on one unit.
 
 Custom Integration für BAYERNLÜFTER-Lüftungsgeräte mit WLAN – lokal, ohne Cloud.
 Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no cloud.
@@ -36,7 +36,7 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 ### Voraussetzungen
 
 - Home Assistant 2026.11 oder neuer (Marketplace eingebaut)
-- BAYERNLÜFTER mit WLAN-Platine Rev 2.x und Firmware **WSCR** (getestet mit WSCR264602 an einem Comfort BV-WRG-C/FC)
+- BAYERNLÜFTER mit WLAN-Platine Rev 2.x und Firmware **WSCR** (getestet mit WSCR264602 und WSCR264900 an einem Comfort BV-WRG-C/FC)
 - Home Assistant erreicht das Gerät per HTTP (Port 80) oder HTTPS (Port 443)
 
 ### Installation
@@ -82,6 +82,7 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 
 - Sind mehrere WebSocket-Verbindungen offen (z. B. zusätzlich die Weboberfläche des Geräts), trennt die Firmware sie nach wenigen Sekunden; die Integration verbindet sich sofort neu, und beide teilen sich die Daten (kurze Lücken).
 - Das Gerät sucht ab Werk bei jedem Neustart nach neuer Firmware und spielt sie sofort ein (Weboberfläche des Geräts: WLAN-Einstellungen → Automatik). Wer Firmware-Wechsel lieber selbst bestimmt, schaltet das dort aus und nutzt die Firmware-Anzeige der Integration.
+- Noch nicht getestet: Geräte mit gesetztem Benutzer-Passwort und der Betrieb nur über HTTPS. Rückmeldungen dazu gern als [Issue](https://github.com/NobseVomBerg/ha-bayernluft/issues).
 - Schnittstelle des Geräts: [docs/device-api.md](docs/device-api.md)
 
 ## English
@@ -89,7 +90,7 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 ### Requirements
 
 - Home Assistant 2026.11 or newer (built-in Marketplace)
-- BAYERNLÜFTER with Wi-Fi board rev 2.x and firmware **WSCR** (tested with WSCR264602 on a Comfort BV-WRG-C/FC)
+- BAYERNLÜFTER with Wi-Fi board rev 2.x and firmware **WSCR** (tested with WSCR264602 and WSCR264900 on a Comfort BV-WRG-C/FC)
 - Home Assistant can reach the unit via HTTP (port 80) or HTTPS (port 443)
 
 ### Installation
@@ -120,6 +121,7 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 ### Good to know
 
 - By default the unit looks for new firmware on every restart and installs it at once (unit's web interface: WLAN settings → automatic). If you prefer to decide on firmware changes yourself, switch that off there and use the integration's firmware display.
+- Not tested yet: units with a user password set, and HTTPS-only operation. Feedback is welcome as an [issue](https://github.com/NobseVomBerg/ha-bayernluft/issues).
 
 ## Hinweis / Disclaimer
 

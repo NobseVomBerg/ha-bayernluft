@@ -130,7 +130,9 @@ class SdCardStatus:
 
 
 # Columns of a logger record after date and time, in file order (see diagramm.html).
-# The meaning of column 11 ("WG") and 15 ("ZU") is not documented yet.
+# "water_interval" is the amount moved in the interval in g (negative = removed),
+# "state_flags" a bit field: 1 control on, 2 defrost, 4 cross ventilation, 8 frost
+# protection, 16 max mode.
 LOG_COLUMNS: tuple[str, ...] = (
     "temp_fresh",
     "temp_out",
@@ -141,11 +143,11 @@ LOG_COLUMNS: tuple[str, ...] = (
     "abs_humidity_in",
     "efficiency",
     "humidity_transport",
-    "unknown_wg",
+    "water_interval",
     "speed_out",
     "speed_in",
     "speed_antifreeze",
-    "unknown_zu",
+    "state_flags",
 )
 
 

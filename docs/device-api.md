@@ -76,7 +76,7 @@ Geprüft am 07.12.2026 an WSCR264602 mit microSD-Karte (2 GB). Der Logger war in
 
 - Kopfzeilen: `#von=TT.MM.JJJJ;HH:MM`, `#bis=…`, `#iv=<min>`, `#sep=<Dezimaltrenner>` (Vorgabe `,`), `#jahr=`, `#jahre=` (alle CSV-Dateien in `/log`, auch `wlan` – keine Jahresdatei), `#fehler=`.
 - Endet die Antwort nicht mit einem Zeilenumbruch, war die Übertragung abgebrochen – letzte Zeile verwerfen.
-- Der Logger schreibt nicht, solange kein Lüfter läuft; eine Datei je Jahr.
+- Eine Datei je Jahr. Der Logger schreibt nur bei eingeschalteter Geräteregelung: Im getrennten Betrieb (Regelung aus, Lüfter laufen mit eigenen Stufen) kam vom 07.12. 18:42 bis 09.12.2026 kein einziger Satz dazu, `diagramm.html` meldete „Aufrufe seit Start: 0 | geschriebene Saetze: 0“ (WSCR264900). Dasselbe gilt für den Betriebsstundenzähler.
 
 Die Jahresdatei (`browser.html?…&download=2026.csv`) beschreibt sich im Kopf selbst (`#`-Zeilen, hier gekürzt; der erste Kopf enthält MAC, Gerätename und Firmware → nie ungekürzt ins Repo):
 

@@ -76,12 +76,13 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 
   Im Karten-Editor steht sie unter **„Karte hinzufügen“ → Reiter „Nach Karte“** (Suche „Bayernluft“). Bedienung: oben **Ein/Aus** (Ausschalten mit zweitem Tippen) und **+1 h** (Timer); darunter je eine **Stufenleiste 1–10 für Zu- und Abluft**. Rechts verbindet eine **Klammer** die beiden Leisten: geschlossen setzt ein Tipp beide Lüfter auf die Stufe, geöffnet stellt jede Leiste nur ihren Lüfter (beim ersten Mal mit Bestätigung, weil die Geräteregelung ausgeht); ein Tipp auf die offene Klammer setzt beide wieder auf die Zuluftstufe. **Auto** gibt die Automatik frei und schließt die Klammer. In schmalen Karten stehen Klammer und Auto als Knöpfe unter den Leisten. Oben rechts lässt sich die Betriebsart umstellen.
 
-- Geplant: Import des SD-Loggers – siehe [docs/PLAN.md](docs/PLAN.md)
+- Zurückgestellt: Import des SD-Loggers – siehe [docs/PLAN.md](docs/PLAN.md)
 
 ### Gut zu wissen
 
 - Sind mehrere WebSocket-Verbindungen offen (z. B. zusätzlich die Weboberfläche des Geräts), trennt die Firmware sie nach wenigen Sekunden; die Integration verbindet sich sofort neu, und beide teilen sich die Daten (kurze Lücken).
 - Das Gerät sucht ab Werk bei jedem Neustart nach neuer Firmware und spielt sie sofort ein (Weboberfläche des Geräts: WLAN-Einstellungen → Automatik). Wer Firmware-Wechsel lieber selbst bestimmt, schaltet das dort aus und nutzt die Firmware-Anzeige der Integration.
+- Betriebsstundenzähler und SD-Logger des Geräts laufen nur bei eingeschalteter Geräteregelung, nicht im getrennten Betrieb von Zu- und Abluft (beobachtet mit WSCR264900).
 - Noch nicht getestet: Geräte mit gesetztem Benutzer-Passwort und der Betrieb nur über HTTPS. Rückmeldungen dazu gern als [Issue](https://github.com/NobseVomBerg/ha-bayernluft/issues).
 - Schnittstelle des Geräts: [docs/device-api.md](docs/device-api.md)
 
@@ -116,11 +117,12 @@ Custom integration for BAYERNLÜFTER ventilation units with Wi-Fi – local, no 
 - Analytics: water removed (L), learned air flow, recovered heat (estimate), optional firmware display
 - **Sidebar panel "Bayernluft"** with overview (air-flow diagram with all readings, plus the same controls as the card), history, analysis and device (info, connection, learned air flow, operating hours per stage; can be switched off in the options)
 - **Dashboard card** for any dashboard – loaded automatically, in the card picker under **Add card → "By card"** as "Bayernluft" (`type: custom:bayernluft-card`, options as above). Controls: **on/off** (switching off needs a second tap) and **+1 h** (timer) at the top; below, one **stage bar 1–10 each for supply and extract**. A **bracket** on the right links the bars: closed, a tap sets both fans; open, each bar sets only its fan (first time with a confirmation, since the unit control goes off); a tap on the open bracket sets both to the supply stage again. **Auto** releases the automatic and closes the bracket. In narrow cards bracket and Auto become buttons below the bars. The operating mode can be switched at the top right.
-- Planned: import of the SD logger – see [docs/PLAN.md](docs/PLAN.md) (German)
+- On hold: import of the SD logger – see [docs/PLAN.md](docs/PLAN.md) (German)
 
 ### Good to know
 
 - By default the unit looks for new firmware on every restart and installs it at once (unit's web interface: WLAN settings → automatic). If you prefer to decide on firmware changes yourself, switch that off there and use the integration's firmware display.
+- The unit's operating-hours counter and SD logger only run while the unit control is on, not while supply and extract run at separate stages (observed with WSCR264900).
 - Not tested yet: units with a user password set, and HTTPS-only operation. Feedback is welcome as an [issue](https://github.com/NobseVomBerg/ha-bayernluft/issues).
 
 ## Hinweis / Disclaimer

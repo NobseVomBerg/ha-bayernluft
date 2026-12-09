@@ -54,6 +54,14 @@ Anlass: Der Besitzer will einen leichten Überdruck (Zuluft > Abluft), im Raum s
 - Kein neues Firmware-Update (WSCR264900 ist aktuell). Im HA-Log einmal „Timeout“ während des Ausfalls (Meldung des Coordinators, erwartet).
 - Frostschutz-Lüfter danach `0`: Die Frischluft lag mit −0,8 °C im Band zwischen −1 und +1 °C, in dem der Stellwert gehalten wird; er steigt wieder ab −1 °C (wie beim Gerät selbst).
 
+## SD-Logger im getrennten Betrieb (09.12.2026, Beobachtung)
+
+- Nur gelesen (`logdata`, Dateiliste, `diagramm.html`), nichts geschaltet. Firmware WSCR264900, Logger eingeschaltet, Intervall 15 min, Karte erkannt.
+- `/log/2026.csv` enthält genau zwei Sätze: 07.12. 18:37 und 18:39 – beide aus den Minuten mit eingeschalteter Regelung (Automatik, Stufe 4). Seit 18:42 läuft das Gerät getrennt (Regelung aus, Zuluft 10 / Abluft 8); die Datei ist seitdem unverändert 986 Byte groß.
+- `diagramm.html` am 09.12. 06:11: „Logger: eingeschaltet | Intervall: 15 min | Aufrufe seit Start: 0 | geschriebene Saetze: 0“ (letzter Start: 07.12. 20:08).
+- Schluss: Der Logger zeichnet nur bei eingeschalteter Geräteregelung auf, so wie der Betriebsstundenzähler. Nicht geprüft: ob er nach dem Einschalten der Regelung wieder schreibt (dafür müsste das Gerät 20 min in der Automatik laufen).
+- `wlan.csv` wächst dagegen weiter: alle 15 min „Pegel dauerhaft schwach“ bei −77 dBm (142 Einträge in 35 Stunden).
+
 ## Stromausfall und Firmware-Update (07.12.2026, Beobachtung)
 
 - Kein Test von uns: Der Besitzer hat vor dem Einstecken der SD-Karte das Netzteil getrennt (getrennter Betrieb Zuluft 10 / Abluft 8 lief).

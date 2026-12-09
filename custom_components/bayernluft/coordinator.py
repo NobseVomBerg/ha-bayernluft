@@ -32,6 +32,7 @@ from .const import (
     DEFAULT_POLL_INTERVAL,
     DEFAULT_USE_WEBSOCKET,
     DOMAIN,
+    FIREPLACE_RETRY,
     FIRMWARE_UPDATE_INTERVAL,
     HOURS_UPDATE_INTERVAL,
     LOGGER,
@@ -95,6 +96,66 @@ NOTIFICATIONS = {
             "The room air at {name} (extract air) is down to {temperature} °C, the warning "
             "threshold is {limit} °C. Water pipes near outer walls can freeze – heat the room "
             "or ventilate less.",
+        ),
+    },
+    "fireplace_extract_off": {
+        "de": (
+            "Bayernlüfter: Feuerstätten-Schutz",
+            "Bei {name} lief die Abluft (Stufe {extract}), während die Zuluft stand. Weil "
+            "„Feuerstätte im Raum“ eingeschaltet ist, hat die Integration die Abluft sofort "
+            "abgeschaltet. Bitte den Zuluftlüfter prüfen.",
+        ),
+        "en": (
+            "Bayernlüfter: fireplace guard",
+            "On {name} the extract fan ran (stage {extract}) while the supply fan stood "
+            'still. As "fireplace in the room" is on, the integration switched the extract '
+            "fan off at once. Please check the supply fan.",
+        ),
+    },
+    "fireplace_extract_lowered": {
+        "de": (
+            "Bayernlüfter: Feuerstätten-Schutz",
+            "Bei {name} lief die Abluft (Stufe {extract}) über der Zuluft (Stufe {supply}). "
+            "Weil „Feuerstätte im Raum“ eingeschaltet ist, hat die Integration die Abluft "
+            "sofort auf Stufe {supply} gesenkt.",
+        ),
+        "en": (
+            "Bayernlüfter: fireplace guard",
+            "On {name} the extract fan (stage {extract}) ran above the supply fan (stage "
+            '{supply}). As "fireplace in the room" is on, the integration lowered the '
+            "extract fan to stage {supply} at once.",
+        ),
+    },
+    "fireplace_unit_off": {
+        "de": (
+            "Bayernlüfter: Feuerstätten-Schutz",
+            "Bei {name} lief die Abluft (Stufe {extract}) über der Zuluft (Stufe {supply}), "
+            "während die Geräteregelung an war. Weil „Feuerstätte im Raum“ eingeschaltet ist "
+            "und sich die Abluft dann nicht einzeln stellen lässt, hat die Integration das "
+            "Gerät sofort ausgeschaltet. Bitte das Gerät prüfen und danach wieder einschalten.",
+        ),
+        "en": (
+            "Bayernlüfter: fireplace guard",
+            "On {name} the extract fan (stage {extract}) ran above the supply fan (stage "
+            '{supply}) while the unit control was on. As "fireplace in the room" is on and '
+            "the extract fan cannot be set on its own then, the integration switched the unit "
+            "off at once. Please check the unit and switch it on again afterwards.",
+        ),
+    },
+    "fireplace_failed": {
+        "de": (
+            "Bayernlüfter: Feuerstätten-Schutz fehlgeschlagen",
+            "Bei {name} läuft die Abluft (Stufe {extract}) über der Zuluft (Stufe {supply}), "
+            "und „Feuerstätte im Raum“ ist eingeschaltet. Das Abschalten hat nicht geklappt: "
+            "{error}. Bitte das Gerät sofort von Hand ausschalten. Die Integration versucht "
+            "es weiter.",
+        ),
+        "en": (
+            "Bayernlüfter: fireplace guard failed",
+            "On {name} the extract fan (stage {extract}) runs above the supply fan (stage "
+            '{supply}), and "fireplace in the room" is on. Switching it off failed: '
+            "{error}. Please switch the unit off by hand at once. The integration keeps "
+            "trying.",
         ),
     },
     "restored": {
@@ -227,6 +288,9 @@ class BayernluftLiveCoordinator(DataUpdateCoordinator[LiveData]):
         self._interrupted = True
         self._restore_cancel: CALLBACK_TYPE | None = None
         self._restoring = False
+        self._fireplace_busy = False
+        self._fireplace_retry_at = 0.0
+        self._fireplace_failed = False
 
     @property
     def latest(self) -> LiveData:
@@ -281,6 +345,7 @@ class BayernluftLiveCoordinator(DataUpdateCoordinator[LiveData]):
         self._latest = data
         self.analytics.feed(now, data)
         self._schedule_save()
+        self._check_fireplace(now, data)
         self._run_frost_control(now, data)
         self._check_room_temperature(data)
         self._track_run_state(data)
@@ -294,6 +359,69 @@ class BayernluftLiveCoordinator(DataUpdateCoordinator[LiveData]):
         self._last_publish = now
         self._async_check_firmware(data)
         self.async_set_updated_data(data)
+
+    @callback
+    def _check_fireplace(self, now: float, data: LiveData) -> None:
+        """Fireplace in the room: stop an extract fan that runs above the supply fan.
+
+        Checked on every frame, whoever set the stages (the unit itself, its own
+        web interface, a stopped supply fan). The unit reports the stage it drives
+        each fan with, not whether the fan turns – a fan that stands although its
+        stage is set cannot be seen here.
+        """
+        if self._fireplace_busy or not fireplace_in_room(self.config_entry):
+            return
+        supply, extract = data.speed_in, data.speed_out
+        if supply is None or extract is None or extract <= supply:
+            self._fireplace_failed = False
+            return
+        if now < self._fireplace_retry_at:
+            return
+        self._fireplace_busy = True
+        self._fireplace_retry_at = now + FIREPLACE_RETRY
+        self.config_entry.async_create_background_task(
+            self.hass,
+            self._async_fireplace_stop(data, supply, extract),
+            f"{DOMAIN} fireplace {self.client.host}",
+        )
+
+    async def _async_fireplace_stop(self, data: LiveData, supply: int, extract: int) -> None:
+        control_on = data.system_on is not False
+        try:
+            if control_on:
+                # the extract fan cannot be set on its own while the control is on
+                await self.client.async_set_power(False)
+            else:
+                await self.client.async_set_extract_stage(supply)
+        except BayernluftError as err:
+            LOGGER.error(
+                "Fireplace in the room: extract %s above supply %s on %s, stopping it failed: %s",
+                extract,
+                supply,
+                self.config_entry.title,
+                err,
+            )
+            if not self._fireplace_failed:
+                self._fireplace_failed = True
+                self._notify("fireplace_failed", supply=supply, extract=extract, error=str(err))
+            self._fireplace_busy = False
+            return
+        if control_on:
+            kind, action = "fireplace_unit_off", "switched the unit off"
+        elif supply == 0:
+            kind, action = "fireplace_extract_off", "switched the extract fan off"
+        else:
+            kind, action = "fireplace_extract_lowered", f"lowered the extract fan to {supply}"
+        LOGGER.warning(
+            "Fireplace in the room: extract %s above supply %s on %s, %s",
+            extract,
+            supply,
+            self.config_entry.title,
+            action,
+        )
+        self._notify(kind, supply=supply, extract=extract)
+        self._fireplace_busy = False
+        await self.async_request_refresh()
 
     @callback
     def _run_frost_control(self, now: float, data: LiveData) -> None:

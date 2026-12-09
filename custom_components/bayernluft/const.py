@@ -52,6 +52,7 @@ ROOM_TOO_COLD_HYSTERESIS: Final = 1.0  # K before the room warning re-arms
 # restores the last operation it saw, once the unit had time to start up (also a
 # firmware update at boot), unless the owner sends a command in the meantime.
 RESTORE_DELAY: Final = 120  # seconds after the unit is back
+FIREPLACE_RETRY: Final = 10.0  # seconds until the fireplace guard sends its command again
 RUN_STATE_SAVE_DELAY: Final = 10  # seconds
 
 SERVICE_SET_SPLIT_STAGES: Final = "set_split_stages"

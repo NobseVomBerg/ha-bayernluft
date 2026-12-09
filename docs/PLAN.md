@@ -110,7 +110,7 @@ Alle Auswertungen entstehen im Backend als Entitäten/Statistiken – sie sind d
   - Beobachtung: Der Betriebsstundenzähler des Geräts steht im getrennten Betrieb still (er zählt nur bei Regelung an). **Der Besitzer meldet das dem Hersteller – daran erinnern, bis es erledigt ist.**
 - **Firmware WSCR264900** (Auto-Update am 07.12.2026): neue Live-Felder `Stufe`/`SollStufe`, `Kanal`, `BSSID` (in der Diagnose geschwärzt), `LastTemplate`, `LastTemplateEdited`.
 - **Vor 1.0 klären:** Frostschutz-Lüfter (`speedFrM`): Befehl ✅ 02.12.2026, Wirkung der Beimischung bei Frost noch zu beobachten (Winter-Einschub prüfen); Zu-/Abluft getrennt: ✅ 01.12.2026; Passwort/HTTPS: in der README als „noch nicht getestet“ gekennzeichnet (08.12.2026).
-- **v1.0.0** (08.12.2026): Version und README angehoben, Beta-Hinweis entfernt; SD-Logger-Import als v1.1, sobald eine Karte im Gerät steckt. Optional: Antrag auf Aufnahme in den Marketplace-Katalog (hacs/default).
+- **v1.0.0** (Release 09.12.2026, erstes Release ohne „Pre-release“): Version und README angehoben, Beta-Hinweis entfernt. Am 09.12. eingebaut: Sensor „Lüfterstufe“ zeigt im getrennten Betrieb wieder 10, Zuluft 10 / Abluft 8 unverändert, Log ohne Einträge. Danach SD-Logger-Import als v1.1 (die Karte steckt seit 07.12.2026 im Gerät). Optional: Antrag auf Aufnahme in den Marketplace-Katalog (hacs/default).
 
 ## Offene Punkte
 

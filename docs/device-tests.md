@@ -59,7 +59,15 @@ Anlass: Der Besitzer will einen leichten Überdruck (Zuluft > Abluft), im Raum s
 - Nur gelesen (`logdata`, Dateiliste, `diagramm.html`), nichts geschaltet. Firmware WSCR264900, Logger eingeschaltet, Intervall 15 min, Karte erkannt.
 - `/log/2026.csv` enthält genau zwei Sätze: 07.12. 18:37 und 18:39 – beide aus den Minuten mit eingeschalteter Regelung (Automatik, Stufe 4). Seit 18:42 läuft das Gerät getrennt (Regelung aus, Zuluft 10 / Abluft 8); die Datei ist seitdem unverändert 986 Byte groß.
 - `diagramm.html` am 09.12. 06:11: „Logger: eingeschaltet | Intervall: 15 min | Aufrufe seit Start: 0 | geschriebene Saetze: 0“ (letzter Start: 07.12. 20:08).
-- Schluss: Der Logger zeichnet nur bei eingeschalteter Geräteregelung auf, so wie der Betriebsstundenzähler. Nicht geprüft: ob er nach dem Einschalten der Regelung wieder schreibt (dafür müsste das Gerät 20 min in der Automatik laufen).
+- Schluss: Der Logger zeichnet nur bei eingeschalteter Geräteregelung auf, so wie der Betriebsstundenzähler. Gegenprobe siehe unten.
+
+## SD-Logger und Betriebsstunden: Gegenprobe mit Regelung an (09.12.2026)
+
+- Mit OK des Besitzers: 06:32 Automatik ein (`fan.turn_on`, Preset „auto“ → Regelung an, Stufe 4), 07:04 zurück auf getrennt Zuluft 10 / Abluft 8 (`bayernluft.set_split_stages`). Dazwischen und danach jede Minute nur gelesen (`diagramm.html`, Dateiliste, `logdata`, `?export=live`).
+- Vorher (06:32): „Aufrufe seit Start: 0 | geschriebene Saetze: 0“, `2026.csv` 986 Byte, Betriebsstunden 38,22 h.
+- Regelung an: Sätze um 06:33, 06:48 und 07:03 (Intervall 15 min, `Zustand` = 1), Zähler der Geräteseite 1 → 2 → 3, Datei 1062 → 1138 → 1214 Byte. Betriebsstunden stiegen auf 38,73 h (+31 min). ✅
+- Wieder getrennt (ab 07:04): Der um 07:18 fällige Satz blieb aus, bis 07:21 unverändert 3 Sätze und 1214 Byte; die Betriebsstunden stehen wieder. ✅
+- Ergebnis: Logger und Betriebsstundenzähler arbeiten mit WSCR264900 genau dann, wenn die Geräteregelung an ist – nicht im getrennten Betrieb, obwohl beide Lüfter laufen.
 - `wlan.csv` wächst dagegen weiter: alle 15 min „Pegel dauerhaft schwach“ bei −77 dBm (142 Einträge in 35 Stunden).
 
 ## Stromausfall und Firmware-Update (07.12.2026, Beobachtung)
